@@ -162,6 +162,12 @@ Use only authorized public material. Do not send personal data, credentials or p
 
 These are configured limits. A crawl uses static markup. A rendered check can fall back to static markup. Check `coverage.mode`, `coverage.viewport`, `coverage.tested_at` and `coverage.ruleset_sha256`. The hash covers the local scan implementation, not the external browser service or site revision. The tool never verifies a delivered inquiry. See the [synthetic example](https://lazynext.com/sample) for a separate, supervised test.
 
+### Reading evidence
+
+Each current finding has an `evidence` field. An `observation` describes a particular markup pattern or measurement. A `heuristic` is a warning where context especially matters. A `best_practice` is a separate suggestion. Unknown and older signals may be `unclassified` or omit the field. Confirm the real user impact with a person in every case. The score model has not changed.
+
+`coverage.findings_by_type` sums the complete scan. Report filters limit the returned issue list and HTML view. Append `?evidence=1` to the CSV report URL to include an extra evidence column. The default CSV keeps its previous six columns. Review keyboard tasks, error states, assistive technology and any required downstream effects separately.
+
 **API migration.** `section508.conforms` is now null even when replaying old stored reports. Use `section508.assessment` for automated findings. The Go field is a nullable pointer, and the TypeScript type also accepts booleans from older servers. Never treat the prior flag or a high score as proof of conformance. The legacy `criteria_failed` field contains rule identifiers for human review. Use [W3C guidance on evaluation tools](https://www.w3.org/WAI/test-evaluate/tools/selecting/) to plan manual checks. The `coverage` field can be absent on older records. A failed render followed by an unusable fetch returns HTTP 502 without a score.
 
 Ordinary checkout links and HEAD requests cannot start payment sessions. A sandbox operator can explicitly set `CHECKOUT_DEMO=sandbox` in a dedicated test environment and request `GET /checkout?demo=1` with test data only. Only the test host can be returned. No paid plans, discount campaign or automatic marketing email is offered. The `upgrade` field on a quota response links to limits information.

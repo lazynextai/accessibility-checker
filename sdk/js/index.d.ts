@@ -5,7 +5,9 @@ export interface ScanOptions {
   site?: boolean;
   emailReport?: boolean;
 }
+export type Evidence = 'observation' | 'heuristic' | 'best_practice' | 'unclassified';
 export interface Issue {
+  evidence?: Evidence;
   rule: string;
   message: string;
   fix?: string;
@@ -18,6 +20,7 @@ export interface Coverage {
   tested_at: string;
   viewport: string | null;
   form_delivery: 'not_tested';
+  findings_by_type?: Record<Evidence, number>;
   conformance: 'undetermined';
   further_review: string[];
 }

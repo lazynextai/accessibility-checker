@@ -292,7 +292,7 @@ export default {
       const view = reportView(url.searchParams);
       const issues = filterIssues(rep, ruleInfo, view);
       if (fmt === 'csv') {
-        return new Response(reportCsv(issues, ruleInfo), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="accessibility-report-${id}.csv"`, 'cache-control': 'public, max-age=3600' } });
+        return new Response(reportCsv(issues, ruleInfo, url.searchParams.get('evidence') === '1'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="accessibility-report-${id}.csv"`, 'cache-control': 'public, max-age=3600' } });
       }
       if (fmt === 'json') {
         return Response.json({ ...rep, issues }, { headers: { 'content-disposition': `attachment; filename="accessibility-report-${id}.json"`, 'cache-control': 'public, max-age=3600' } });

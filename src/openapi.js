@@ -102,6 +102,7 @@ export const OPENAPI = {
         description: 'Reports persist for 30 days. Append `.csv`, `.json`, or `.pdf` to the id for export formats (`.json` returns the stored report object with the filtered `issues` list — the machine-readable export for SDK/CI consumers). `level` (A|AA|AAA|BP) and `rule` (e.g. `wcag-1.4.3`) filter findings identically across formats; `by=page` groups findings under their page in the HTML and PDF views (CSV/JSON stay flat).',
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'evidence', in: 'query', description: 'CSV only. Set to 1 to append evidence type.', schema: { type: 'string', enum: ['1'] } },
           { name: 'level', in: 'query', schema: { type: 'string', enum: ['A', 'AA', 'AAA', 'BP'] } },
           { name: 'rule', in: 'query', schema: { type: 'string' } },
           { name: 'by', in: 'query', schema: { type: 'string', enum: ['page'] } },
@@ -423,7 +424,8 @@ export const OPENAPI = {
           level: { type: 'string', enum: ['A', 'AA', 'AAA', 'BP'] },
           message: { type: 'string' },
           url: { type: 'string', description: 'Per-page attribution on site scans' },
-          recommendation: { type: 'string', description: 'Fix guidance joined from the ruleset' },
+          fix: { type: 'string', description: 'Fix guidance joined from the ruleset' },
+          evidence: { type: 'string', enum: ['observation','heuristic','best_practice','unclassified'], description: 'Basis for human review. Older findings may omit it.' },
         },
       },
       Coverage: {
@@ -435,6 +437,7 @@ export const OPENAPI = {
           tested_at: { type: 'string', format: 'date-time' },
           viewport: { type: ['string','null'] },
           form_delivery: { const: 'not_tested' },
+          findings_by_type: { type: 'object', description: 'Evidence counts for the complete scan. Filters change the issue list only.', additionalProperties: { type: 'integer', minimum: 0 } },
           conformance: { const: 'undetermined' },
           further_review: { type: 'array', items: { type: 'string' } },
         },

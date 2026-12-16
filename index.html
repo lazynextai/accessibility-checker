@@ -205,6 +205,13 @@
                 if (link) statusEl.append(" · ", link);
                 else statusEl.append(" · Shareable report unavailable");
                 if (d.coverage?.tested_at) out.append(element("p", `Checked ${d.coverage.tested_at} · Ruleset ${d.coverage.ruleset_sha256}`, "secondary"));
+                const labels = { observation: 'Automated observation', heuristic: 'Heuristic warning', best_practice: 'Best practice', unclassified: 'Unclassified' };
+                if (d.coverage?.findings_by_type) {
+                    const counts = d.coverage.findings_by_type;
+                    const groups = Object.keys(labels).filter(k => counts[k]).map(k => labels[k] + ' · ' + counts[k]);
+                    if (groups.length) out.append(element("p", groups.join(" / ")));
+                    out.append(element("p", "Manual review · Check the actual task, keyboard path, errors and assistive technology. A warning needs context. Best practices are separate from WCAG criteria."));
+                }
                 for (const item of d.pages || []) {
                     const row = element("div", null, "issue");
                     row.append(element("div", item.url, "rule"), `${item.score}/100 · ${item.count} findings`);
@@ -213,6 +220,7 @@
                 if (!d.issues.length) out.append(element("p","No findings in the automated checks that ran. Manual review remains open.","ok"));
                 for (const issue of d.issues) {
                     const row = element("div", null, "issue");
+                    row.append(element("strong", Object.hasOwn(labels, issue.evidence) ? labels[issue.evidence] : labels.unclassified));
                     row.append(element("div", (issue.rule || "Finding") + (issue.url ? " · " + issue.url : ""), "rule"), element("p", issue.message));
                     if (issue.fix) row.append(element("p", "Suggested fix · " + issue.fix));
                     out.append(row);

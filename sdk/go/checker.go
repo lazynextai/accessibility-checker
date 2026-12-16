@@ -41,10 +41,11 @@ type ScanOptions struct {
 
 // Issue is one WCAG finding.
 type Issue struct {
-	Rule    string `json:"rule"`
-	Message string `json:"message"`
-	Fix     string `json:"fix,omitempty"`
-	URL     string `json:"url,omitempty"`
+	Evidence string `json:"evidence,omitempty"`
+	Rule     string `json:"rule"`
+	Message  string `json:"message"`
+	Fix      string `json:"fix,omitempty"`
+	URL      string `json:"url,omitempty"`
 }
 
 // Section508Report is the 36 CFR 1194 clause mapping derived from the WCAG
@@ -63,13 +64,14 @@ type Section508Report struct {
 
 // Coverage describes the specific automated checks that ran.
 type Coverage struct {
-	Mode          string   `json:"mode"`
-	RulesetSHA256 string   `json:"ruleset_sha256"`
-	TestedAt      string   `json:"tested_at"`
-	Viewport      *string  `json:"viewport"`
-	FormDelivery  string   `json:"form_delivery"`
-	Conformance   string   `json:"conformance"`
-	FurtherReview []string `json:"further_review"`
+	FindingsByType map[string]int `json:"findings_by_type,omitempty"`
+	Mode           string         `json:"mode"`
+	RulesetSHA256  string         `json:"ruleset_sha256"`
+	TestedAt       string         `json:"tested_at"`
+	Viewport       *string        `json:"viewport"`
+	FormDelivery   string         `json:"form_delivery"`
+	Conformance    string         `json:"conformance"`
+	FurtherReview  []string       `json:"further_review"`
 }
 
 // Benchmark positions a score against the public scan corpus — present once

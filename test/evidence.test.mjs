@@ -5,6 +5,8 @@ import { rulesVersion } from '../scripts/rules-version.mjs';
 import { RULESET } from '../src/rules-version.js';
 import { PAGE_HTML } from '../src/page.js';
 import { OPENAPI } from '../src/openapi.js';
+import { classifyFinding, evidenceCounts, evidenceLabel } from '../src/evidence.js';
+import { RULES } from '../src/rules/manifest.js';
 import worker from '../worker.js';
 
 const fixture = (handlers = {}, config = {}) => ({
@@ -85,4 +87,42 @@ test('sales, unbounded usage and activation claims stay out of public pages', ()
     assert.match(page,/100 (?:URL scans )?per IP and 500 per license/);
   }
   assert.ok(!PAGE_HTML.includes('/checkout'));
+});
+
+test('classify evidence separately from severity, score and applicability', async () => {
+  const mapped = RULES.map(r=>classifyFinding({rule:r.rule,message:'example'}));
+  assert.equal(mapped.length,75);
+  for (const r of RULES) {
+    const i=mapped.find(i=>i.rule===r.rule);
+    if (r.level==='BP') assert.equal(i.evidence,'best_practice');
+    else if (/heuristic|warn-class/i.test(r.detects)) assert.equal(i.evidence,'heuristic');
+  }
+  const counts=evidenceCounts(mapped);
+  assert.ok(counts.observation && counts.heuristic);
+  assert.equal(counts.best_practice,1);
+  assert.equal(counts.unclassified,0);
+  assert.equal(evidenceLabel(classifyFinding({rule:'future'})),'Unclassified');
+  assert.equal(evidenceLabel({evidence:'constructor'}),'Unclassified');
+  const html='<html><head><title>Example</title></head><body><main><img src="file.jpg"><a href="/one">click here</a></main></body></html>';
+  const result=await (await post(fixture(),'/scan',{html})).json();
+  const summary=result.coverage.findings_by_type;
+  assert.equal(result.issues.length,Object.values(summary).reduce((a,b)=>a+b,0));
+  assert.equal(result.issues.find(x=>x.rule==='wcag-1.1.1')?.evidence,'observation');
+  assert.equal(result.issues.find(x=>x.rule==='wcag-2.4.4')?.evidence,'heuristic');
+  const stored=JSON.stringify({...result,url:null,ts:1700000000000});
+  const env=fixture({'/kv/get':()=>Response.json({value:stored})});
+  const view=await (await call(env,'/report/abc?rule=wcag-2.4.4')).text();
+  assert.match(view,/In this view<\/strong> · Heuristic warning · 1/);
+  assert.match(view,/CSV with evidence type/);
+  assert.doesNotMatch(view,/Automated observation · [1-9]/);
+  const csv=await (await call(env,'/report/abc.csv?rule=wcag-2.4.4&evidence=1')).text();
+  assert.match(csv,/fix,evidence\r\n/);
+  assert.match(csv,/"Heuristic warning"/);
+  assert.doesNotMatch(csv,/wcag-1\.1\.1/);
+  const legacyCsv=await (await call(env,'/report/abc.csv')).text();
+  assert.match(legacyCsv,/finding,fix\r\n/);
+  const json=await (await call(env,'/report/abc.json?rule=wcag-2.4.4')).json();
+  assert.deepEqual(json.coverage.findings_by_type,summary);
+  assert.equal(json.issues.length,1);
+  assert.equal(json.issues[0].evidence,'heuristic');
 });

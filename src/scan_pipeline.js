@@ -6,7 +6,7 @@ import { scanHtml, checkContrast, checkFacts, checkFocus, score } from './scanne
 import { scanAdditionalHtml, checkContrastAAA, checkUseOfColor, scanKeyboardStatics } from './rules/additional.js';
 import { scanWcag22 } from './rules/wcag22.js';
 import { section508Report } from './rules/section508.js';
-import { coverage } from './evidence.js';
+import { coverage, classifyFinding } from './evidence.js';
 import { withRecommendations } from './recommendations.js';
 import { checkCrossPages } from './rules/crosspage.js';
 import { crawlSite } from './crawl.js';
@@ -175,7 +175,7 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
     return { ok: false, status: 400, payload: { error: 'provide {"url"} or {"html"}' } };
   }
 
-  issues = withRecommendations(issues);
+  issues = withRecommendations(issues).map(classifyFinding);
   const result = { score: sitePages ? Math.round(sitePages.reduce((t, p) => t + p.score, 0) / sitePages.length) : score(issues), score_model: 'weighted-v1', issues, rendered, plan: planName, section508: section508Report(issues), ...(renderedViewport ? { viewport: renderedViewport } : {}), ...(renderError ? { render_error: renderError } : {}), ...(sitePages ? { site: true, pages: sitePages.map(({ url, score: s, issues: i }) => ({ url, score: s, count: i.length })) } : {}) };
 
   result.coverage = coverage(result);
