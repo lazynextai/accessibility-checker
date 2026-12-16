@@ -24,10 +24,10 @@ Browser Rendering trace (contrast census, focus cycle, target measurements),
 | wcag-1.3.5 — Identify Input Purpose | AA | 2.1 | personal-data fields (email/name/tel/etc.) missing autocomplete |
 | wcag-1.4.2 — Audio Control | A | 2.0 | autoplaying <audio>/<video> (unmuted) without pause/stop controls |
 | wcag-1.4.4 — Resize Text | AA | 2.0 | viewport user-scalable=no or maximum-scale < 2 |
-| wcag-1.4.5 — Images of Text | AA | 2.0 | images whose alt text suggests they carry significant text (heuristic) |
+| wcag-1.4.5 — Images of Text | AA | 2.0 | possible text in artwork from the file name and alternative text, or an explicit text cue (heuristic, review the image) |
 | wcag-1.4.7 — Low or No Background Audio | AAA | 2.0 | unmuted <audio> — verify background audio is absent, 20dB quieter, or user-switchable (warn-class) |
 | wcag-1.4.8 — Visual Presentation | AAA | 2.0 | text-align: justify without hyphenation support |
-| wcag-1.4.9 — Images of Text (No Exception) | AAA | 2.0 | non-logo images carrying text — AAA permits no images of text outside decoration/logotype |
+| wcag-1.4.9 — Images of Text (No Exception) | AAA | 2.0 | possible images of text (heuristic, check whether decorative or essential, including logotypes) |
 | wcag-1.4.10 — Reflow | AA | 2.1 | fixed pixel widths on content containers that prevent reflow at 320px |
 | wcag-1.4.13 — Content on Hover or Focus | AAA | 2.1 | title-attr/popup content with no dismiss mechanism (warn-class heuristic) |
 | wcag-2.1.3 — Keyboard (No Exception) | AAA | 2.0 | scrollable region not keyboard-reachable — the same failure is an outright AAA violation |

@@ -276,7 +276,7 @@ test("unguarded single-char key handler flagged; modified shortcut ok", () => {
   assert.ok(!rules(inert).includes("wcag-2.1.4"));
 });
 
-test("sentence-length img alt flags wcag-1.4.5; short alt does not", () => {
+test("banner filename plus sentence-length alt prompts review for wcag-1.4.5", () => {
   const bad = scanAdditionalHtml('<img src="banner.png" alt="Our summer sale starts on Monday June first and runs all week">');
   assert.ok(rules(bad).includes("wcag-1.4.5"));
   const ok = scanAdditionalHtml('<img src="logo.png" alt="Lazynext">');
@@ -709,12 +709,35 @@ test("unmuted audio flagged, muted not (1.4.7)", () => {
   assert.ok(!rules(scanAdditionalHtml('<audio src="talk.mp3" muted controls></audio>')).includes("wcag-1.4.7"));
 });
 
-// WCAG 1.4.9 — non-logo image-of-text fails AAA too
-test("text-carrying image flagged at AAA minus logo exemption (1.4.9)", () => {
+// WCAG 1.4.9 requires visual judgment and allows essential presentation.
+test("possible banner text prompts an AAA check and logotypes are exempt (1.4.9)", () => {
   const bad = scanAdditionalHtml('<img src="banner.png" alt="Our annual spring sale starts Monday with fifty percent off everything in store">');
   assert.ok(rules(bad).includes("wcag-1.4.9"));
   const logo = scanAdditionalHtml('<img src="acme-logo.png" alt="Acme Corporation logo with the words we make it happen since nineteen seventy">');
   assert.ok(!rules(logo).includes("wcag-1.4.9"));
+});
+
+test("detailed alternatives alone never imply that an image replaces text", () => {
+  for (const tag of [
+    '<img src="/confirmation.png" alt="The local newsletter preview displays Subscribed after a synthetic signup.">',
+    '<img src="/banner/photo.jpeg?label=poster" alt="Two otters hunting together on a river bank at dusk.">',
+    '<img src="/acme-logo-banner.svg" alt="The Acme logo with our name in gold and deep blue.">',
+    `<img title="example alt='The text reads book now'" src="/photo.jpg" alt="Tree">`,
+    '<img src="/poster.png" data-alt="A long unused description in a data attribute" alt="">',
+  ]) {
+    assert.deepEqual(rules(scanAdditionalHtml(tag)).filter(r => /^wcag-1\.4\.[59]$/.test(r)), []);
+  }
+});
+
+test("explicit text cues suggest manual review without an automatic failure", () => {
+  const hints = scanAdditionalHtml(`<img src="ad.png" alt="The text reads 'Book today'">`)
+    .filter(i => /^wcag-1\.4\.[59]$/.test(i.rule));
+  assert.deepEqual(rules(hints), ["wcag-1.4.5", "wcag-1.4.9"]);
+  for (const { message } of hints) {
+    assert.match(message, /review/i);
+    assert.doesNotMatch(message, /fails?|nonconformant/i);
+  }
+  assert.match(hints[1].message, /essential/);
 });
 
 // WCAG 2.3.2 — flashing markup fails AAA alongside 2.3.1
