@@ -101,7 +101,8 @@
     <script>
         // Same origin on the canonical domain, an explicit API host for the Pages mirror.
         const API = location.hostname.endsWith(".github.io") ? "https://checker.lazynext.com" : "";
-        if (new URLSearchParams(location.search).has("upgraded")) {
+        const returnParams = new URLSearchParams(location.search);
+        if (returnParams.has("billing_demo") || returnParams.has("upgraded")) {
             document.getElementById("status").textContent = "Billing demo only. A return link cannot establish payment or activate a license.";
         }
         const urlEl = document.getElementById("url"), go = document.getElementById("go");
