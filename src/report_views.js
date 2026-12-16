@@ -6,6 +6,8 @@
 //   ?by=page          group findings under the page they fired on (site scans)
 // CSV and PDF exports take the same params, so an export matches the view.
 
+import { evidenceLabel, evidenceCounts, EVIDENCE_LABELS } from './evidence.js';
+
 const LEVELS = ['A', 'AA', 'AAA', 'BP'];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,9 +29,9 @@ export function filterIssues(rep, ruleInfo, view) {
   });
 }
 
-export function reportCsv(issues, ruleInfo) {
+export function reportCsv(issues, ruleInfo, detailed = false) {
   const cell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-  return ['rule,criterion,level,page,finding,fix', ...issues.map((i) => [i.rule, ruleInfo[i.rule]?.name ?? '', ruleInfo[i.rule]?.level ?? '', i.url ?? '', i.message, i.fix ?? ''].map(cell).join(','))].join('\r\n');
+  return ['rule,criterion,level,page,finding,fix' + (detailed ? ',evidence' : ''), ...issues.map((i) => [i.rule, ruleInfo[i.rule]?.name ?? '', ruleInfo[i.rule]?.level ?? '', i.url ?? '', i.message, i.fix ?? '', ...(detailed ? [evidenceLabel(i)] : [])].map(cell).join(','))].join('\r\n');
 }
 
 function viewHref(id, view, ext = '') {
@@ -67,7 +69,7 @@ function viewNav(id, rep, ruleInfo, view, shown) {
 function issueRow(i, ruleInfo, id, view) {
   const meta = ruleInfo[i.rule];
   const label = meta ? `<br><span style="color:#555;font-size:0.9em">${esc(meta.name)} · Level ${esc(meta.level)}</span>` : '';
-  return `<tr><td style="font-family:monospace;word-break:break-all"><a href="${viewHref(id, { ...view, rule: i.rule })}" style="color:inherit">${esc(i.rule)}</a>${label}</td><td style="word-break:break-word;overflow-wrap:anywhere">${esc(i.message)}${i.fix ? `<br><span style="color:#555;font-size:0.9em">Fix: ${esc(i.fix)}</span>` : ''}</td></tr>`;
+  return `<tr><td style="font-family:monospace;word-break:break-all"><a href="${viewHref(id, { ...view, rule: i.rule })}" style="color:inherit">${esc(i.rule)}</a>${label}</td><td style="word-break:break-word;overflow-wrap:anywhere"><b>${evidenceLabel(i)}</b><br>${esc(i.message)}${i.fix ? `<br><span style="color:#555;font-size:0.9em">Fix: ${esc(i.fix)}</span>` : ''}</td></tr>`;
 }
 
 function issueTables(rep, issues, ruleInfo, id, view) {
@@ -75,7 +77,7 @@ function issueTables(rep, issues, ruleInfo, id, view) {
   if (!issues.length) {
     return total
       ? `<p>No findings match this view — <a href="${viewHref(id, { level: null, rule: null, byPage: false })}">show all ${esc(String(total))}</a>.</p>`
-      : '<table style="width:100%;border-collapse:collapse"><tr><td>No issues found.</td></tr></table>';
+      : '<table style="width:100%;border-collapse:collapse"><tr><td>No issues found by the automated checks that ran.</td></tr></table>';
   }
   const table = (rows) => `<table style="width:100%;border-collapse:collapse;table-layout:fixed">${rows}</table>`;
   if (!view.byPage) return table(issues.map((i) => issueRow(i, ruleInfo, id, view)).join(''));
@@ -88,22 +90,33 @@ function issueTables(rep, issues, ruleInfo, id, view) {
   return [...groups].map(([page, gi]) => `<h3 style="font-size:0.95em;margin:1.2em 0 0.2em;font-family:monospace;font-weight:normal;word-break:break-all">${esc(page)} <span style="color:#555">(${gi.length})</span></h3>${table(gi.map((i) => issueRow(i, ruleInfo, id, view)).join(''))}`).join('');
 }
 
-export function reportHtml(id, rep, issues, ruleInfo, view, origin, trialDays = 0) {
-  return `<!doctype html><meta charset="utf-8"><title>Accessibility report — ${esc(rep.url ?? 'paste')}</title>
-<body style="font-family:system-ui;max-width:800px;margin:2rem auto;padding:0 1rem">
-<h1>Accessibility report</h1><p><b>${esc(rep.url ?? 'pasted HTML')}</b> · ${new Date(rep.ts).toUTCString()} · rendered: ${rep.rendered}</p>
+export function reportHtml(id, rep, issues, ruleInfo, view, origin) {
+  const counts = evidenceCounts(issues);
+  const breakdown = Object.entries(EVIDENCE_LABELS).filter(([type]) => counts[type])
+    .map(([type, label]) => `${label} · ${counts[type]}`).join(' / ');
+  const csv = viewHref(id, view, '.csv');
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accessibility report — ${esc(rep.url ?? 'paste')}</title>
+<body style="font-family:system-ui;max-width:800px;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere"><main>
+<h1>Accessibility report</h1><p><b>${esc(rep.url ?? 'pasted HTML')}</b> · ${new Date(rep.ts).toUTCString()} · ${esc(rep.coverage?.mode?.replaceAll('_',' ') ?? (rep.rendered ? 'Rendered page' : 'Static check'))} · ${esc(rep.viewport ?? 'viewport unrecorded')}</p>
+<p>Automated findings only. The score covers the checks that ran. A person still needs to check the full task, assistive technology and dynamic states. This scan did not submit a form or verify delivery.</p>
+${issues.length ? `<p><strong>In this view</strong> · ${breakdown}</p>` : ''}
+<details><summary>How to review the evidence</summary>
+<p>An automated observation reports a particular markup pattern or measurement. A heuristic warning depends on context. Check examples with a person. Best practices are separate from WCAG criteria. Unclassified findings lack a recorded evidence type.</p>
+<p>Ask people who use assistive technology to try the actual task. Check the target, keyboard order, error handling, completion and any destination records with permission.</p></details>
+${rep.coverage?.ruleset_sha256 ? `<details><summary>Scanner version and scope</summary><p>Ruleset SHA-256 <code>${esc(rep.coverage.ruleset_sha256)}</code>. This identifies the local scanner code. The browser service and site revision are separate.</p></details>` : '<p>Legacy report. Scanner revision unavailable.</p>'}
+${rep.render_error ? '<p>Rendering failed. Only the static fallback ran. Browser behavior remains unknown.</p>' : ''}
 <p style="font-size:3rem;margin:0"><b>${rep.score}</b>/100${rep.site ? ' <span style="font-size:1rem;color:#555">site-wide (mean of ' + esc(String((rep.pages ?? []).length)) + ' pages)</span>' : ''}</p>
 ${rep.benchmark ? `<p style="color:#555;font-size:0.9em">Better than ${esc(String(rep.benchmark.pct))}% of ${esc(String(rep.benchmark.sites))} sites scanned by this tool.</p>` : ''}
-${rep.section508 ? `<p style="color:#555">Section 508: ${rep.section508.conforms ? 'conforms' : `${rep.section508.criteria_failed.length} WCAG criteria failed — FPC ${esc(rep.section508.clauses_implicated.join(', '))}`}</p>` : ''}
+${rep.section508 ? `<p style="color:#555">Section 508 mapping · ${rep.section508.criteria_failed?.length ? `${rep.section508.criteria_failed.length} flagged WCAG rules · FPC ${esc((rep.section508.clauses_implicated ?? []).join(', ') || 'unmapped')}` : (rep.section508.criteria_failed ? 'No mapped findings' : 'Mapping unavailable')}. Conformance remains undetermined.</p>` : ''}
 ${Array.isArray(rep.pages) && rep.pages.length ? `<table style="width:100%;border-collapse:collapse;margin:0.5rem 0;table-layout:fixed">${rep.pages.map((p) => `<tr><td style="font-family:monospace;font-size:0.85em;word-break:break-all">${esc(p.url)}</td><td style="text-align:right"><b>${p.score}</b>/100</td></tr>`).join('')}</table>` : ''}
-<p><a href="${viewHref(id, view, '.csv')}">Download CSV</a> · <a href="${viewHref(id, view, '.json')}">Download JSON</a> · <a href="${viewHref(id, view, '.pdf')}">Download PDF</a> · <img src="/badge/${esc(id)}.svg" alt="accessibility score badge" style="vertical-align:middle"></p>
+<p><a href="${viewHref(id, view, '.csv')}">Download CSV</a> · <a href="${csv}${csv.includes('?') ? '&amp;' : '?'}evidence=1">CSV with evidence type</a> · <a href="${viewHref(id, view, '.json')}">Download JSON</a> · <a href="${viewHref(id, view, '.pdf')}">Download PDF</a> · <img src="/badge/${esc(id)}.svg" alt="accessibility score badge" style="vertical-align:middle"></p>
 ${rep.plan === 'agency' ? '' : `<p style="font-size:0.85em;color:#555">Embed this badge: <code style="user-select:all;word-break:break-all">${esc(`<a href="${origin}/report/${id}"><img src="${origin}/badge/${id}.svg" alt="Accessibility score"></a>`)}</code></p>`}
 ${viewNav(id, rep, ruleInfo, view, issues.length)}
 ${issueTables(rep, issues, ruleInfo, id, view)}
 ${rep.plan === 'agency'
   ? '<p style="font-size:0.85em;color:#555">Accessibility report generated by an automated WCAG scanner.</p>'
-  : `${trialDays
-    ? `<p style="padding:0.8em 1em;border:1px solid #2d6;background:#f2fff6;border-radius:6px"><b>You ran a real scan — extend your free Pro trial to ${esc(String(trialDays))} days.</b> Unlimited scans and site monitoring while you fix these findings. <a href="/checkout?trial=extended">Claim the extended trial →</a></p>`
-    : `<p style="padding:0.8em 1em;border:1px solid #ccc;border-radius:6px"><b>Go Pro</b> — unlimited scans and site monitoring while you fix these findings. <a href="/checkout">Start a 14-day free trial →</a></p>`}
-<p><a href="/">Run your own scan →</a></p>`}`;
+  : `<aside style="margin-top:1.5em;padding:1em;background:#f1f6ff;border-radius:8px"><strong>Retest the changed element</strong>
+<p>After a label fix, use the keyboard to reach the field, check its accessible name and repeat the scan on the same viewport. A confirmation alone cannot show that a signup arrived.</p>
+<a href="https://lazynext.com/sample" rel="noreferrer">Compare a missing receipt and a verified retest</a> · <a href="https://lazynext.com/pilot" rel="noreferrer">Discuss a redacted ticket</a></aside>
+<p><a href="/">Run your own scan →</a></p>`}</main></body></html>`;
 }

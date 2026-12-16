@@ -1,8 +1,10 @@
 # Accessibility Checker
 
-> Free WCAG 2.1 + 2.2 accessibility scanner. Scan a page or a whole site
-> (3 rendered scans/day, 3-page crawls); Pro raises the limits and adds
-> daily monitoring with score-drop alerts and emailed reports. 14-day free trial.
+> Automated checks for authorized public pages. Three free URL scans per IP per UTC day across REST, MCP and A2A.
+> Site crawl limits are 3 pages free, 10 Pro and 25 Agency. Recognized licenses allow 100 URL scans per IP and 500 per license per UTC day.
+> Test billing only. No paid checkout. A score cannot prove conformance, task completion or form delivery.
+> Reports can contain page excerpts and are accessible for up to 30 days to anyone with the link. Keep personal and confidential data out.
+> Read the separate supervised pilot example at https://lazynext.com/sample.json (synthetic only).
 
 - Site: https://checker.lazynext.com/
 - API: https://checker.lazynext.com (same-origin — POST /scan, GET /report/:id, GET /badge/:id.svg, GET /rules, POST /lead, GET /checkout, POST /cancel, GET|POST|DELETE /monitor)

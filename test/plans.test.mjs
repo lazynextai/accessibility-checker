@@ -40,7 +40,7 @@ test('/checkout defaults to the pro monthly product', async () => {
       return Response.json({ checkout_url: 'https://test.checkout.dodopayments.com/x' });
     },
   });
-  const r = await get('/checkout', env);
+  const r = await get('/checkout?demo=1', { ...env, CHECKOUT_DEMO:'sandbox' });
   assert.equal(r.status, 302);
   assert.equal(seen.product_id, 'pdt_0NoEqD9VCMUZnIogq4Epy');
   assert.equal(seen.plan, 'pro');
@@ -55,7 +55,7 @@ test('/checkout?plan=agency&term=annual picks the agency-annual product', async 
       return Response.json({ checkout_url: 'https://test.checkout.dodopayments.com/x' });
     },
   });
-  const r = await get('/checkout?plan=agency&term=annual', env);
+  const r = await get('/checkout?demo=1&plan=agency&term=annual', { ...env, CHECKOUT_DEMO:'sandbox' });
   assert.equal(r.status, 302);
   assert.equal(seen.product_id, 'pdt_0Nofjy47Y9PR6pdx3KF3U');
   assert.equal(seen.plan, 'agency');
@@ -92,9 +92,11 @@ test('agency reports render white-label — no promos or branding', () => {
   assert.ok(html.includes('Accessibility report'), 'report still renders');
 });
 
-test('pro/free reports keep the upsell footer', () => {
+test('pro/free reports invite a voluntary review and make no paid offer', () => {
   const rep = { url: 'https://x.com', ts: 1700000000000, rendered: false, score: 91, plan: 'free' };
   const html = reportHtml('r2', rep, [], {}, {}, 'https://checker.test', 0);
-  assert.ok(html.includes('Go Pro'));
+  assert.ok(html.includes('https://lazynext.com/sample'));
+  assert.ok(html.includes('https://lazynext.com/pilot'));
+  assert.doesNotMatch(html, /Go Pro|trial|unlimited|\/checkout/i);
   assert.ok(html.includes('Embed this badge'));
 });

@@ -4,24 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accessibility Checker — WCAG scanner</title>
-    <meta name="description" content="Scan any website for WCAG accessibility issues — rendered-page checks, whole-site crawls, daily monitoring with email alerts, and shareable reports. Free tier included; Pro $9/mo or Agency $39/mo with a 14-day trial.">
+    <meta name="description" content="Check authorized public pages for automated WCAG findings. Review the evidence, limitations and suggested repairs. Three free URL checks per IP per day.">
     <link rel="canonical" href="https://checker.lazynext.com/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Accessibility Checker — WCAG scanner">
-    <meta property="og:description" content="WCAG 2.1/2.2 scans, whole-site crawls, and daily score monitoring. Free scans; Pro $9/mo, Agency $39/mo.">
+    <meta property="og:description" content="Check authorized public pages for automated WCAG findings. Review the evidence, limitations and suggested repairs. Three free URL checks per IP per day.">
     <meta property="og:url" content="https://checker.lazynext.com/">
-    <meta property="og:image" content="https://checker.lazynext.com/og.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://checker.lazynext.com/og.png">
+    <meta property="og:image" content="https://checker.lazynext.com/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://checker.lazynext.com/icon-512.png">
     <meta name="theme-color" content="#4338ca">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Lazynext Accessibility Checker","url":"https://checker.lazynext.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Scan any website for WCAG 2.1/2.2 accessibility issues — rendered-page checks, whole-site crawls, daily monitoring, and shareable reports.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"9","priceCurrency":"USD","description":"Site-wide scans, 5 monitored sites, PDF/CSV/JSON exports, higher API/MCP/A2A limits. 14-day free trial."},{"@type":"Offer","name":"Agency","price":"39","priceCurrency":"USD","description":"Everything in Pro + 50 monitored sites, 25-page crawls, white-label reports."}],"provider":{"@type":"Organization","name":"Lazynext","url":"https://lazynext.com"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Lazynext Accessibility Checker","url":"https://checker.lazynext.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Automated accessibility checks for public pages with suggested repairs and reports. Human review is required.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"}],"provider":{"@type":"Organization","name":"Lazynext","url":"https://lazynext.com"}}</script>
     <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
     <style>
         :root { font-family: -apple-system, system-ui, sans-serif; }
-        body { max-width: 720px; margin: 3rem auto; padding: 0 1rem; color: #1a1a2e; }
-        h1 { font-size: 1.6rem; }
+        body { max-width: 800px; margin: 3rem auto; padding: 0 1rem; color: #1a1a2e; }
+        h1 { font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -.04em; line-height: 1.1; }
         .row { display: flex; gap: .5rem; margin: 1.25rem 0; }
         input { flex: 1; padding: .7rem .9rem; border: 1px solid #6b7280; border-radius: 8px; font-size: 1rem; }
         button { padding: .7rem 1.2rem; border: 0; border-radius: 8px; background: #4338ca; color: #fff; font-size: 1rem; cursor: pointer; }
@@ -35,56 +35,74 @@
         .skip:focus { left: 0; }
         footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e5e5ee; font-size: .8rem; color: #4b5563; }
         footer a { color: #4338ca; }
+        * { box-sizing: border-box; }
+        body { line-height: 1.55; overflow-wrap: anywhere; margin-block: clamp(1.5rem, 6vw, 4.5rem); }
+        a { color: #3230ad; text-underline-offset: .18em; }
+        :focus-visible { outline: 3px solid #0356d0; outline-offset: 4px; }
+        .row { flex-wrap: wrap; align-items: center; gap: .9rem; }
+        input { min-width: 0; }
+        input[type=url], input[type=email] { flex: 1 0 min(17rem, 100%); }
+        input[type=checkbox] { flex: none; width: 1.15rem; height: 1.15rem; accent-color: #4338ca; }
+        select { border: 1px solid #6b7280; padding: .4rem; border-radius: .5rem; font: inherit; }
+        .check { display: flex; gap: .4rem; align-items: center; }
+        .secondary { font-size: .94rem; color: #4b5563; }
+        button.link { color: #3230ad; background: transparent; padding: .4rem 0; text-decoration: underline; text-underline-offset: .18em; }
+        .scope, details { border-radius: .85rem; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+        .scope { background: #eff6ff; }
+        details { border: 1px solid #d1d5db; }
+        summary { cursor: pointer; font-weight: 650; }
+        .scope h2 { font-size: 1.22rem; margin: 0; letter-spacing: -.01em; }
+        .scope p { margin: .65rem 0; }
+        .rule { font-size: .9rem; }
+        .issue { border-left-color: #b42344; }
+        .card { margin-block: 1rem; }
+        #status:not(:empty) { padding: 1rem; background: #f4f6fa; border-radius: .6rem; color: #142443; }
+        .brand { display: flex; align-items: center; gap: .55rem; font-weight: bold; text-decoration: none; color: #152235; }
+        @media(max-width: 32rem) { #go { width: 100%; } }
     </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <main id="main">
+    <a class="brand" href="https://lazynext.com/"><img alt="" src="favicon.svg" width="30" height="30">Lazynext</a>
     <h1>Accessibility Checker</h1>
-    <p>Scan any public page for WCAG accessibility issues — rendered in a real browser engine.</p>
+    <p>Find common accessibility issues on an authorized public page. Inspect each finding and check the suggested fix yourself.</p>
+    <p id="privacy" class="secondary">Keep private data and access links out. Reports can contain page excerpts. Anyone with a saved report link can open it for up to 30 days.</p>
+    <label for="url"><strong>Public page URL</strong></label>
     <div class="row">
-        <input id="url" type="url" placeholder="https://example.com" aria-label="Website URL">
-        <button id="go">Scan</button>
+        <input id="url" type="url" placeholder="https://example.com" aria-describedby="privacy" autocomplete="off">
+        <button id="go" type="button">Scan page</button>
     </div>
-    <p class="row">
-        <input id="license" type="email" placeholder="Pro license (your purchase email) — optional" aria-label="Pro license email" autocomplete="email" style="flex:.6">
-        <a id="pro" href="https://accessibility-checker.dry-hall-6a50.workers.dev/checkout" style="align-self:center">Start 14-day free trial →</a>
-        <a id="cancel" href="#" style="align-self:center;font-size:.8rem;color:#4b5563">cancel</a>
-        <label style="align-self:center;font-size:.8rem;color:#4b5563;display:flex;gap:.3rem;align-items:center;white-space:nowrap"><input id="emailReport" type="checkbox" style="flex:none">email me the report (Pro)</label>
-        <label style="align-self:center;font-size:.8rem;color:#4b5563;display:flex;gap:.3rem;align-items:center;white-space:nowrap"><input id="siteScan" type="checkbox" style="flex:none">whole site</label>
-        <label style="align-self:center;font-size:.8rem;color:#4b5563;display:flex;gap:.3rem;align-items:center;white-space:nowrap">viewport <select id="viewport" style="flex:none;border:1px solid #d1d5db;border-radius:6px;font-size:.8rem;color:#4b5563;padding:.15rem .3rem"><option value="mobile" selected>mobile</option><option value="desktop">desktop</option></select></label>
-        <a id="monitor" href="#" style="align-self:center;font-size:.8rem;color:#4b5563">monitor daily</a>
-        <a id="myMonitors" href="#" style="align-self:center;font-size:.8rem;color:#4b5563">my monitors</a>
-    </p>
+    <div class="row">
+        <label class="check" for="siteScan"><input id="siteScan" type="checkbox">Crawl same-origin pages</label>
+        <label for="viewport">Viewport <select id="viewport"><option value="mobile" selected>Mobile</option><option value="desktop">Desktop</option></select></label>
+    </div>
+    <p class="secondary" id="limits">Three free URL scans per IP per UTC day across the web, REST, MCP and A2A. Each free crawl covers up to three pages using static checks.</p>
+    <details><summary>Existing license and monitor settings</summary>
+        <p>Licensed URL limits are 100 per IP and 500 per license per UTC day. Pro covers up to 10 pages per crawl and five monitors. Agency covers up to 25 pages and 50 monitors. Billing demos use test mode only.</p>
+        <label for="license">Existing license email</label>
+        <div class="row"><input id="license" type="email" placeholder="Optional" autocomplete="email">
+            <label class="check"><input id="emailReport" type="checkbox">Email me the report</label>
+        </div>
+        <div class="row">
+            <button type="button" class="link" id="monitor">Monitor daily</button>
+            <button type="button" class="link" id="myMonitors">My monitors</button>
+            <button type="button" class="link" id="cancel">Request cancellation</button>
+        </div>
+    </details>
     <div id="status" role="status"></div>
     <div id="out"></div>
     <div id="history"></div>
-    <p style="color:#4b5563;font-size:.85rem">Free: 3 rendered scans/day, 3-page site crawls — REST, MCP and A2A included, same quota. Pro $9/mo (or $90/yr): unlimited scans on every surface, 10-page crawls, 5 monitors, exports. Agency $39/mo (or $390/yr): 50 monitors, 25-page crawls, white-label reports. 14-day free trial; card up front; cancel any time.</p>
-    <hr style="border:none;border-top:1px solid #e5e7eb;margin:1.5rem 0">
-    <p style="font-size:.9rem"><b>Get accessibility tips + product updates</b></p>
-    <div class="row">
-        <input id="lead" type="email" placeholder="you@company.com" aria-label="Email for updates" autocomplete="email">
-        <button id="join">Join</button>
-    </div>
-    <div id="leadStatus" role="status"></div>
+    <section class="scope" aria-labelledby="next">
+        <h2 id="next">What a score leaves open</h2>
+        <p>A score of 100 covers only the automated checks that ran. A person still needs to review the task with a keyboard and assistive technology. This scanner cannot certify conformance or prove that a form delivered an inquiry.</p>
+        <p><a href="https://lazynext.com/sample" rel="noreferrer">See a blocked signup and its retest</a> · <a href="https://lazynext.com/pilot" rel="noreferrer">Discuss a redacted ticket</a></p>
+    </section>
     <script>
-        // Same-origin when served by the worker on the branded domain;
-        // absolute API URL when served from GitHub Pages.
-        const API = location.hostname === "checker.lazynext.com" ? "" : "https://accessibility-checker.dry-hall-6a50.workers.dev";
-        document.getElementById("pro").href = API + "/checkout";
-        document.getElementById("join").onclick = async () => {
-            const email = document.getElementById("lead").value.trim();
-            const st = document.getElementById("leadStatus");
-            if (!email.includes("@")) { st.textContent = "Enter a valid email."; return; }
-            const r = await fetch(`${API}/lead`, {
-                method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email })
-            });
-            st.textContent = r.ok ? "You're on the list — first tip lands soon." : "Couldn't save that — try again.";
-        };
-    </script>
-    <script>
-        if (new URLSearchParams(location.search).get("upgraded")) {
-            document.getElementById("status").innerHTML = "<b>Pro activated.</b> Enter your purchase email in the license field — unlimited scans.";
+        // Same origin on the canonical domain, an explicit API host for the Pages mirror.
+        const API = location.hostname.endsWith(".github.io") ? "https://checker.lazynext.com" : "";
+        if (new URLSearchParams(location.search).has("upgraded")) {
+            document.getElementById("status").textContent = "Billing demo only. A return link cannot establish payment or activate a license.";
         }
         const urlEl = document.getElementById("url"), go = document.getElementById("go");
         const statusEl = document.getElementById("status"), out = document.getElementById("out");
@@ -93,8 +111,29 @@
         const HKEY = "a11y:history", REPORT_TTL = 30 * 864e5;
         const histEl = document.getElementById("history");
         const readHist = () => {
-            try { return (JSON.parse(localStorage.getItem(HKEY)) ?? []).filter(h => h && h.r && Date.now() - h.t < REPORT_TTL); }
+            try {
+                const items = JSON.parse(localStorage.getItem(HKEY)) ?? [];
+                const kept = items.filter(h => h && h.r && Date.now() - h.t < REPORT_TTL);
+                if (kept.length !== items.length) localStorage.setItem(HKEY, JSON.stringify(kept));
+                return kept;
+            }
             catch { return []; }
+        };
+        const element = (tag, value, cls) => {
+            const el = document.createElement(tag);
+            if (value != null) el.textContent = value;
+            if (cls) el.className = cls;
+            return el;
+        };
+        const reportLink = value => {
+            try {
+                const target = new URL(value, location.href);
+                if (target.origin !== (API || location.origin) || !/^\/report\/[a-z0-9-]+$/i.test(target.pathname)) return null;
+                const link = element("a", "Open report");
+                link.href = target.origin + target.pathname;
+                link.rel = "noreferrer";
+                return link;
+            } catch { return null; }
         };
         const renderHist = () => {
             const items = readHist();
@@ -102,18 +141,28 @@
             if (!items.length) return;
             const h = document.createElement("p");
             h.style.cssText = "font-size:.8rem;color:#4b5563;margin:1.2rem 0 .3rem;font-weight:600";
-            h.textContent = "Recent scans";
+            h.textContent = "Recent scans saved on this device";
             histEl.appendChild(h);
+            const clear = element('button', 'Clear local history', 'link');
+            clear.type = 'button';
+            clear.onclick = () => {
+                try { localStorage.removeItem(HKEY); } catch { statusEl.textContent = 'Unable to clear history.'; return; }
+                histEl.replaceChildren();
+                statusEl.textContent = 'History cleared on this device. Shared reports expire separately.';
+                urlEl.focus();
+            };
+            histEl.appendChild(clear);
             for (const it of items) {
                 const row = document.createElement("div");
                 row.style.cssText = "font-size:.82rem;padding:.2rem 0;display:flex;gap:.6rem;align-items:baseline";
-                const a = document.createElement("a");
-                a.href = it.r; a.textContent = "report"; a.style.flex = "none";
+                const a = reportLink(it.r);
+                if (!a) continue;
+                a.style.flex = "none";
                 const u = document.createElement("span");
                 u.textContent = it.u;
                 u.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151";
                 const meta = document.createElement("span");
-                meta.style.cssText = "flex:none;color:#6b7280";
+                meta.style.cssText = "flex:none;color:#4b5563";
                 meta.textContent = `${it.s}/100 · ${new Date(it.t).toLocaleDateString()}`;
                 row.append(meta, u, a);
                 histEl.appendChild(row);
@@ -125,6 +174,11 @@
             renderHist();
         };
         renderHist();
+        const crawl = document.getElementById("siteScan");
+        crawl.addEventListener("change", () => {
+            document.getElementById("viewport").disabled = crawl.checked;
+            go.textContent = crawl.checked ? "Scan site" : "Scan page";
+        });
         go.addEventListener("click", async () => {
             const url = urlEl.value.trim();
             if (!/^https?:\/\//i.test(url)) { statusEl.textContent = "Enter a full URL (https://…)"; return; }
@@ -135,23 +189,42 @@
                 statusEl.textContent = site ? "Crawling and scanning pages…" : "Rendering page and scanning…";
                 const r = await fetch(API + "/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, ...(license ? { license } : {}), email_report: document.getElementById("emailReport").checked, viewport: document.getElementById("viewport").value, ...(site ? { site: true } : {}) }) });
                 const d = await r.json();
-                if (r.status === 402) {
-                    statusEl.innerHTML = `Free limit reached — <a href="${API}/checkout">start a free 14-day Pro trial</a> for unlimited scans, or drop your email and we'll send you a discount:`;
-                    out.innerHTML = `<div class="row"><input id="limitEmail" type="email" placeholder="you@company.com" aria-label="Email for discount" autocomplete="email"><button id="limitJoin">Notify me</button></div>`;
-                    document.getElementById("limitJoin").onclick = async () => {
-                        const em = document.getElementById("limitEmail").value.trim();
-                        const lr = await fetch(`${API}/lead`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: em }) });
-                        out.innerHTML = lr.ok ? "<p class='ok'>You're on the list — check your inbox.</p>" : "<p>Couldn't save that.</p>";
-                    };
+                if (r.status === 402 || r.status === 429) {
+                    statusEl.textContent = "Daily URL scan limit reached. Try again after 00:00 UTC. See the limits above.";
                     return;
                 }
                 if (!r.ok) throw new Error(d.error || r.statusText);
-                if (d.report) addHist(url, d.report, d.score);
-                statusEl.innerHTML = `Score: <span id="score">${d.score}</span>/100` + (d.site ? ` · ${d.pages.length} pages` : d.rendered ? ` · rendered ${d.viewport ?? ""}` : " · static") + (d.benchmark ? ` · better than ${d.benchmark.pct}% of ${d.benchmark.sites} sites` : "") + (d.report ? ` · <a href="${d.report}" target="_blank">share report</a>` : "");
-                out.innerHTML = (d.site ? d.pages.map(p => `<div class="issue" style="border-left-color:#4f46e5"><div class="rule">${p.url}</div>score ${p.score}/100 · ${p.count} issue${p.count === 1 ? "" : "s"}</div>`).join("") : "")
-                    + (d.issues.length
-                        ? d.issues.map(i => `<div class="issue"><div class="rule">${i.rule ?? "issue"}${i.url ? " · " + i.url : ""}</div>${i.message}</div>`).join("")
-                        : '<p class="ok">No issues found — nice work.</p>');
+                const link = d.report && reportLink(d.report);
+                if (link) addHist(url, link.href, d.score);
+                const mode = d.site ? `${d.pages.length} pages · static crawl`
+                    : d.rendered ? `Rendered · ${d.viewport ?? "viewport unrecorded"}`
+                    : d.render_error ? "Static fallback only. Browser rendering failed." : "Static markup only.";
+                const score = element("strong", String(d.score));
+                score.id = "score";
+                statusEl.replaceChildren(score, "/100 · ", mode, ` · ${d.issues.length} automated findings`);
+                if (link) statusEl.append(" · ", link);
+                else statusEl.append(" · Shareable report unavailable");
+                if (d.coverage?.tested_at) out.append(element("p", `Checked ${d.coverage.tested_at} · Ruleset ${d.coverage.ruleset_sha256}`, "secondary"));
+                const labels = { observation: 'Automated observation', heuristic: 'Heuristic warning', best_practice: 'Best practice', unclassified: 'Unclassified' };
+                if (d.coverage?.findings_by_type) {
+                    const counts = d.coverage.findings_by_type;
+                    const groups = Object.keys(labels).filter(k => counts[k]).map(k => labels[k] + ' · ' + counts[k]);
+                    if (groups.length) out.append(element("p", groups.join(" / ")));
+                    out.append(element("p", "Manual review · Check the actual task, keyboard path, errors and assistive technology. A warning needs context. Best practices are separate from WCAG criteria."));
+                }
+                for (const item of d.pages || []) {
+                    const row = element("div", null, "issue");
+                    row.append(element("div", item.url, "rule"), `${item.score}/100 · ${item.count} findings`);
+                    out.append(row);
+                }
+                if (!d.issues.length) out.append(element("p","No findings in the automated checks that ran. Manual review remains open.","ok"));
+                for (const issue of d.issues) {
+                    const row = element("div", null, "issue");
+                    row.append(element("strong", Object.hasOwn(labels, issue.evidence) ? labels[issue.evidence] : labels.unclassified));
+                    row.append(element("div", (issue.rule || "Finding") + (issue.url ? " · " + issue.url : ""), "rule"), element("p", issue.message));
+                    if (issue.fix) row.append(element("p", "Suggested fix · " + issue.fix));
+                    out.append(row);
+                }
             } catch (e) {
                 statusEl.textContent = "Scan failed: " + e.message;
             } finally {
@@ -162,7 +235,7 @@
         document.getElementById("cancel").addEventListener("click", async (e) => {
             e.preventDefault();
             const email = document.getElementById("license").value.trim();
-            if (!email.includes("@")) { statusEl.textContent = "Enter your purchase email in the license field first."; return; }
+            if (!email.includes("@")) { statusEl.textContent = "Enter your license email in the license field first."; return; }
             if (!confirm(`Cancel the Pro subscription for ${email}? We'll email a confirmation link.`)) return;
             const r = await fetch(`${API}/cancel`, {
                 method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ license: email })
@@ -174,7 +247,7 @@
             e.preventDefault();
             const email = document.getElementById("license").value.trim();
             const url = urlEl.value.trim();
-            if (!email.includes("@")) { statusEl.textContent = "Monitoring is a Pro feature — enter your purchase email in the license field first."; return; }
+            if (!email.includes("@")) { statusEl.textContent = "Enter an existing license email before requesting a monitor."; return; }
             if (!/^https?:\/\//i.test(url)) { statusEl.textContent = "Enter the URL to monitor in the scan field."; return; }
             const r = await fetch(`${API}/monitor`, {
                 method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ license: email, url, viewport: document.getElementById("viewport").value })
@@ -182,19 +255,28 @@
             const d = await r.json().catch(() => ({}));
             statusEl.textContent = r.ok
                 ? `Confirmation email sent to ${email} — click the link in it to start monitoring ${url}.`
-                : (r.status === 402 ? "Monitoring needs a Pro license — start the free trial above." : `Couldn't set up monitoring: ${d.error ?? r.status}`);
+                : (r.status === 402 ? "This feature requires an existing Pro or Agency license." : `Couldn't set up monitoring: ${d.error ?? r.status}`);
         });
         document.getElementById("myMonitors").addEventListener("click", async (e) => {
             e.preventDefault();
             const email = document.getElementById("license").value.trim();
-            if (!email.includes("@")) { statusEl.textContent = "Enter your purchase email in the license field to see your monitors."; return; }
+            if (!email.includes("@")) { statusEl.textContent = "Enter your license email in the license field to see your monitors."; return; }
             const r = await fetch(`${API}/monitor?license=${encodeURIComponent(email)}`);
             const d = await r.json().catch(() => ({}));
-            if (!r.ok) { statusEl.textContent = r.status === 402 ? "Monitoring needs a Pro license — start the free trial above." : `Couldn't load monitors: ${d.error ?? r.status}`; return; }
+            if (!r.ok) { statusEl.textContent = r.status === 402 ? "This feature requires an existing Pro or Agency license." : `Couldn't load monitors: ${d.error ?? r.status}`; return; }
             const mons = d.monitors ?? [];
             if (!mons.length) { out.innerHTML = ""; statusEl.textContent = "No monitors on this license — enter a URL above and click monitor daily."; return; }
             statusEl.textContent = `${mons.length} monitor${mons.length === 1 ? "" : "s"} on ${email}`;
-            out.innerHTML = mons.map((m) => `<div class="card"><b>${m.url}</b><br><span style="color:#4b5563;font-size:.85rem">last score: ${m.last_score ?? "pending"} · scans: ${m.scans ?? 0} · alerts sent: ${m.alerts ?? 0}</span><br><a href="#" data-mon-stop="${m.url}" style="font-size:.8rem;color:#b91c1c">stop monitoring</a></div>`).join("");
+            out.replaceChildren();
+            for (const m of mons) {
+                const row = element("div", null, "card");
+                const stop = element("button", "Stop monitoring", "link");
+                stop.type = "button";
+                stop.dataset.monStop = m.url;
+                stop.setAttribute("aria-label","Stop monitoring " + m.url);
+                row.append(element("b", m.url), element("div", `Last score ${m.last_score ?? "pending"} · Scans ${m.scans ?? 0} · Alerts ${m.alerts ?? 0}`, "secondary"), stop);
+                out.append(row);
+            }
             out.querySelectorAll("[data-mon-stop]").forEach((a) => a.addEventListener("click", async (ev) => {
                 ev.preventDefault();
                 const url = a.getAttribute("data-mon-stop");
@@ -211,7 +293,7 @@
     <a href="https://lazynext.com/legal">Terms &amp; privacy</a> ·
     <a href="https://lazynext.com/status">Status</a> ·
     <a href="mailto:support@lazynext.com">support@lazynext.com</a></p>
-    <p><a href="https://www.directree.io" target="_blank" rel="noopener"><img src="/directree-badge.svg" alt="Verified on directree" width="200" height="37" style="display:block;margin:14px auto 0;opacity:.9" /></a></p>
+    <p><a href="https://www.directree.io" target="_blank" rel="noopener"><img src="directree-badge.svg" alt="Verified on directree" width="200" height="37" style="display:block;margin:14px auto 0;opacity:.9" /></a></p>
 </footer>
 </body>
 </html>

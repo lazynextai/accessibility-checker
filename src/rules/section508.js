@@ -96,7 +96,7 @@ const WCAG_TO_FPC = {
   "wcag-4.1.3": [FPC.WITHOUT_VISION],
 };
 
-export const SECTION508_BASIS = "WCAG 2.0 AA (incorporated by 36 CFR 1194 E205.4)";
+export const SECTION508_BASIS = "Automated WCAG rule references for Section 508 review only";
 
 export function section508Report(issues) {
   const criteria = [...new Set((issues ?? []).map((i) => i.rule).filter((r) => /^wcag-\d/.test(r)))].sort();
@@ -104,7 +104,11 @@ export function section508Report(issues) {
   for (const r of criteria) for (const c of WCAG_TO_FPC[r] ?? []) clauses.add(c);
   return {
     basis: SECTION508_BASIS,
-    conforms: criteria.length === 0,
+    // An automated result never decides conformance. Also normalize older
+    // persisted true/false flags on all public reads (see evidence.js).
+    conforms: null,
+    assessment: Array.isArray(issues) ? (criteria.length ? "findings" : "no_mapped_findings") : "unavailable",
+    manual_review_required: true,
     criteria_failed: criteria,
     clauses_implicated: [...clauses].sort(),
     clause_count: clauses.size,
