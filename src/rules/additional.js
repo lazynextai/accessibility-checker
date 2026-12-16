@@ -325,36 +325,37 @@ export function scanAdditionalHtml(html) {
     }
   }
 
-  // WCAG 1.4.5 (AA) — Images of Text: a long sentence-like alt on an <img>
-  // means the image is really presenting text — screen magnification and
-  // user font/color overrides can't reach rasterized text.
+  // 1.4.5 and 1.4.9 need visual review. Detailed alternatives are useful,
+  // even for screenshots with text, and length alone says nothing about pixels.
   for (const m of src.matchAll(/<img\b[^>]*>/gi)) {
-    const alt = m[0].match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
-    if (alt.length >= 40 && alt.trim().split(/\s+/).length >= 4) {
+    const attrs = {};
+    for (const [, key, double, single, bare] of m[0].matchAll(/\s([^\s"'=<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/g)) {
+      if (/^(?:alt|src)$/i.test(key)) attrs[key.toLowerCase()] ??= double ?? single ?? bare;
+    }
+    const alt = attrs.alt ?? "";
+    const trimmedAlt = alt.trim();
+    const srcFile = (attrs.src ?? "").split(/[?#]/, 1)[0].split("/").pop();
+    const name = srcFile.replace(/[_-]+/g, " ");
+    const artwork = /\b(?:banner|flyer|poster|postcard|coupon|billboard|quote card)\b/i.test(name);
+    const explicit = /\b(?:image of (?:the )?text|text (?:says|reads)|words? (?:says?|reads?)|lettering (?:says|reads))\b/i.test(alt);
+    const logo = /\b(?:logo(?:type)?|wordmark)\b/i.test(name + " " + alt);
+    if (!logo && (explicit || (artwork && trimmedAlt.length >= 40 && trimmedAlt.split(/\s+/).length >= 4))) {
       issues.push({
         rule: "wcag-1.4.5",
-        message: `image appears to present text — use real text instead of an image of text: alt="${alt.slice(0, 60)}"`,
+        message: `Check whether this image replaces text that could be styled or customized. Review the image and its purpose. alt="${alt.slice(0, 60)}"`,
       });
-      // WCAG 1.4.9 (AAA) — Images of Text (No Exception): Level AAA permits
-      // no images of text at all except pure decoration and logotypes —
-      // the AA customization/essential escape doesn't exist. Same
-      // heuristic minus the logo/brand exemption.
-      if (!/logo|brand|badge/i.test(m[0] + alt)) {
-        issues.push({
-          rule: "wcag-1.4.9",
-          message: `non-logo image of text fails AAA outright (only decoration/logotype exempt): alt="${alt.slice(0, 60)}"`,
-        });
-      }
+      // https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception.html
+      issues.push({
+        rule: "wcag-1.4.9",
+        message: `Check for an image of text. At AAA, review whether the presentation is essential or purely decorative. alt="${alt.slice(0, 60)}"`,
+      });
     }
     // WCAG 1.1.1 — an alt that just echoes the image filename ("IMG_2045.jpg",
     // "logo.png") isn't a text alternative; it conveys nothing to AT. Flag alt
     // values that literally carry an image extension or exactly equal the src
     // basename (extension stripped). Requires alt= present — the missing-alt
     // case already reports from scanner.js.
-    const trimmedAlt = alt.trim();
     if (trimmedAlt) {
-      const srcFile = m[0].match(/\bsrc\s*=\s*["']([^"']+?)["']/i)?.[1]
-        ?.split("?")[0].split("/").pop() ?? "";
       const base = srcFile.replace(/\.[^.]+$/, "").toLowerCase();
       if (/\.(?:jpe?g|png|gif|webp|avif|bmp|tiff?|svg)$/i.test(trimmedAlt) ||
           (base && trimmedAlt.replace(/\.[^.]+$/, "").toLowerCase() === base)) {
