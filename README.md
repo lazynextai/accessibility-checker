@@ -23,10 +23,10 @@ repeat occurrences of the same rule at half marginal cost — a page full of
 minor nits outscores one with a few blocking failures.
 
 Endpoints: `POST /scan` (html or url; `{"url": ..., "site": true}` crawls
-same-origin pages — 3 free / 10 Pro — and returns per-page scores; real-site
+same-origin pages — 3 free / 10 Pro / 25 Agency — and returns per-page scores; real-site
 scans also return `benchmark` — where the score ranks vs the corpus of sites
 scanned by this tool, shown once ≥10 sites are in),
-`GET /checkout` (trial → paid),
+`GET /checkout` (test mode and limits, no paid offer),
 `POST /cancel` (self-service cancellation by purchase email),
 `POST /lead` (email capture), `GET /report/:id` (shareable report —
 `?level=A|AA|AAA|BP`, `?rule=<id>`, `?by=page` views; CSV/JSON/PDF exports honor them),
@@ -150,13 +150,23 @@ lazynext-a11y monitor add <url> --license buyer@x.com
   autofocus, `target=_blank` without noopener, media captions, table headers,
   skip links
 
-## Pricing
+## Scope and limits
 
-- Free: 3 rendered scans/day per IP
-- Pro $9/mo: unlimited scans + emailed reports — `/checkout` (Dodo Payments)
-  - **14-day free trial**: card collected up front, auto-converts at day 14;
-    cancel any time via `POST /cancel` or the site's cancel link
-  - Trial-expiry reminder emailed at day 11
+Use only authorized public material. Do not send personal data, credentials or private client links. Reports can include URLs and markup excerpts. Saved reports are available to anyone with the link for up to 30 days. Clearing local history leaves the saved report in place.
+
+| Access | URL scans per UTC day | Pages per site scan | Monitors |
+| --- | --- | --- | --- |
+| Free | 3 per IP across REST, MCP and A2A | 3 | 0 |
+| Recognized Pro | 100 per IP and 500 per license | 10 | 5 |
+| Recognized Agency | 100 per IP and 500 per license | 25 | 50 |
+
+These are configured limits. A crawl uses static markup. A rendered check can fall back to static markup. Check `coverage.mode`, `coverage.viewport`, `coverage.tested_at` and `coverage.ruleset_sha256`. The hash covers the local scan implementation, not the external browser service or site revision. The tool never verifies a delivered inquiry. See the [synthetic example](https://lazynext.com/sample) for a separate, supervised test.
+
+**API migration.** `section508.conforms` is now null even when replaying old stored reports. Use `section508.assessment` for automated findings. The Go field is a nullable pointer, and the TypeScript type also accepts booleans from older servers. Never treat the prior flag or a high score as proof of conformance. The legacy `criteria_failed` field contains rule identifiers for human review. Use [W3C guidance on evaluation tools](https://www.w3.org/WAI/test-evaluate/tools/selecting/) to plan manual checks. The `coverage` field can be absent on older records. A failed render followed by an unusable fetch returns HTTP 502 without a score.
+
+Ordinary checkout links and HEAD requests cannot start payment sessions. A sandbox operator can explicitly set `CHECKOUT_DEMO=sandbox` in a dedicated test environment and request `GET /checkout?demo=1` with test data only. Only the test host can be returned. No paid plans, discount campaign or automatic marketing email is offered. The `upgrade` field on a quota response links to limits information.
+
+Run `node scripts/sync-page.mjs` after UI, static asset or scan-engine changes, followed by `node --test`. The build pins a digest of the local ruleset and tests it against the source.
 
 ## Architecture
 
@@ -164,14 +174,14 @@ lazynext-a11y monitor add <url> --license buyer@x.com
 - `src/rules/` — additional (per-page statics), crosspage (site-scan checks),
   focuscycle, wcag22, section508 — all wired into the scan pipeline
 - `src/crawl.js` + `src/monitor.js` — same-origin site crawl (3 pages free /
-  10 Pro) and scheduled rescan-with-alert monitors
+  10 Pro / 25 Agency) and scheduled rescan-with-alert monitors
 - `worker.js` — Cloudflare Worker: scan API, rate limits, license checks,
-  shareable reports, lead capture, trial checkout, self-service cancel,
+  shareable reports, interest requests, sandbox billing, self-service cancel,
   emailed Pro reports, MCP/A2A/widget/PWA surfaces
 - `src/openapi.js` — OpenAPI 3.1 contract served at `/openapi.json`;
   `src/rules_catalog.js` — the HTML coverage catalog `/rules` negotiates to
-- `index.html` — the Pages site (scan UI, site scans, monitors, trial CTA,
-  cancel, email-report opt-in, 402 lead funnel, localStorage scan history)
+- `index.html` — the Pages site (scan UI, site scans, monitors, review example,
+  cancel, email-report opt-in, quota notices, clearable local scan history)
 - `action.yml` + `scripts/ci-scan.mjs` — GitHub Action for CI gating
 
 ## GitHub Action

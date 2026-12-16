@@ -5,6 +5,7 @@
 //   - WIDGET_JS: embeddable <script> tag that mounts a scan form anywhere.
 // All scan calls share the /scan quota + pipeline via runScan — an agent
 // can't bypass the free limit by switching protocol.
+import { storedReport } from './evidence.js';
 import { runScan } from './scan_pipeline.js';
 import { RULES } from './rules/manifest.js';
 
@@ -31,12 +32,12 @@ export const AGENT_CARD = {
 const MCP_TOOLS = [
   {
     name: 'scan_url',
-    description: 'Render and audit a live web page for WCAG 2.1/2.2 violations. Returns score, findings, and a shareable report URL. Free tier: 3 URL scans/day/IP; pass a Pro license email for more.',
+    description: 'Run automated checks on a public page. Conformance is undetermined and form delivery is untested. Returns score, findings, and a shareable report URL. Free tier: 3 URL scans/day/IP; pass a Pro license email for more.',
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: 'http(s) URL to scan' },
-        site: { type: 'boolean', description: 'crawl same-origin pages (3 free / 10 Pro)' },
+        site: { type: 'boolean', description: 'crawl same-origin pages (3 free / 10 Pro / 25 Agency)' },
         viewport: { type: 'string', enum: ['mobile', 'desktop'], description: 'render profile — mobile 390×844 handset (default); desktop preserves the pre-mobile baseline render' },
         license: { type: 'string', description: 'Pro license email (optional)' },
       },
@@ -80,7 +81,7 @@ async function callTool(env, kv, ip, origin, name, args = {}) {
   if (name === 'get_report') {
     const raw = await kv.kvGet(env, `report:${String(args.id ?? '')}`);
     if (!raw) return { error: 'report not found or expired' };
-    return JSON.parse(raw);
+    return storedReport(raw);
   }
   if (name === 'scan_url') {
     const r = await runScan(env, kv, { url: args.url, site: args.site === true, viewport: args.viewport, license: args.license, ip, origin, surface: 'mcp' });
@@ -196,7 +197,7 @@ export async function handleA2a(request, env, kv, ip, origin) {
       const id = String(msg.params?.id ?? '');
       const raw = await kv.kvGet(env, `report:${id}`);
       if (!raw) { out = rpcErr(msg.id, -32000, 'task not found'); break; }
-      out = rpcOk(msg.id, { task: taskView(id, JSON.parse(raw)) });
+      out = rpcOk(msg.id, { task: taskView(id, storedReport(raw)) });
       break;
     }
     default:
@@ -212,7 +213,7 @@ export async function a2aTaskGet(env, kv, id) {
   if (!raw) {
     return new Response(JSON.stringify({ error: 'task not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   }
-  return new Response(JSON.stringify({ task: taskView(id, JSON.parse(raw)) }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ task: taskView(id, storedReport(raw)) }), { headers: { 'content-type': 'application/json' } });
 }
 
 // ── Embeddable widget ────────────────────────────────────────────────────
@@ -250,10 +251,10 @@ export const WIDGET_JS = `(() => {
       const r = await fetch(base + '/scan', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ url: u, ...(license ? { license } : {}) }) });
       const d = await r.json();
-      if (!r.ok) { out.innerHTML = '<div class="err">' + esc(d.error || 'scan failed') + (r.status === 402 ? ' <a href="' + base + '/checkout">Upgrade</a>' : '') + '</div>'; return; }
+      if (!r.ok) { out.innerHTML = '<div class="err">' + esc(d.error || 'scan failed') + (r.status === 402 ? ' <a href="https://lazynext.com/pricing">See scan limits</a>' : '') + '</div>'; return; }
       const color = d.score >= 80 ? '#15803d' : d.score >= 50 ? '#b45309' : '#b91c1c';
       out.innerHTML = '<div class="score" style="color:' + color + '">' + d.score + '/100</div>' +
-        '<div>' + d.issues.length + ' issue' + (d.issues.length === 1 ? '' : 's') + ' found' + (d.benchmark ? ' · better than ' + d.benchmark.pct + '% of ' + d.benchmark.sites + ' sites' : '') + (d.report ? ' · <a href="' + esc(d.report) + '" target="_blank" rel="noopener">full report</a>' : '') + '</div>' +
+        '<div>' + d.issues.length + ' issue' + (d.issues.length === 1 ? '' : 's') + ' found. Automated checks only. Review manually.' + (d.benchmark ? ' · better than ' + d.benchmark.pct + '% of ' + d.benchmark.sites + ' sites' : '') + (d.report ? ' · <a href="' + esc(d.report) + '" target="_blank" rel="noopener">full report</a>' : '') + '</div>' +
         '<ul>' + d.issues.slice(0, 8).map((i) => '<li><span class="rule">' + esc(i.rule) + '</span> ' + esc(i.message) + '</li>').join('') + '</ul>' +
         (d.issues.length > 8 ? '<div style="font-size:12px;color:#64748b">+ ' + (d.issues.length - 8) + ' more in the report</div>' : '');
     } catch (e) { out.innerHTML = '<div class="err">Scan failed: ' + esc(e.message || e) + '</div>'; }

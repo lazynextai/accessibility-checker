@@ -56,15 +56,20 @@ test('site reports render the mean-score label and per-page table', async () => 
   assert.match(html, /<b>62<\/b>\/100/);
 });
 
-test('section 508 block shows failures with FPC clauses, or conforms', async () => {
+test('section 508 block preserves clause references and never certifies legacy reports', async () => {
   const env = mockEnv({ 'report:site': siteReport });
   const fail = await (await get('/report/site', {}, env)).text();
-  assert.match(fail, /Section 508: 2 WCAG criteria failed — FPC 302\.1, 302\.3/);
+  assert.match(fail, /Section 508 mapping · 2 flagged WCAG rules · FPC 302\.1, 302\.3/);
   const ok = mockEnv({
     'report:ok': JSON.stringify({ url: 'https://x', ts: 0, score: 95, issues: [], section508: { conforms: true, criteria_failed: [], clauses_implicated: [] } }),
   });
   const pass = await (await get('/report/ok', {}, ok)).text();
-  assert.match(pass, /Section 508: conforms/);
+  assert.match(pass, /No mapped findings. Conformance remains undetermined/);
+  assert.doesNotMatch(pass, /Section 508: conforms/);
+  const exported = await (await get('/report/ok.json', {}, ok)).json();
+  assert.equal(exported.section508.conforms, null);
+  assert.equal(exported.section508.assessment, 'no_mapped_findings');
+  assert.equal(exported.coverage, undefined, 'legacy scanner version must not be fabricated');
 });
 
 test('site report escapes crawled page URLs in the table', async () => {

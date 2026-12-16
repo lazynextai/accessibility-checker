@@ -3,6 +3,7 @@ import { monitorKey, buildMonitorRecord } from './src/monitor.js';
 import { isEmail, isHttpUrl, isToken } from './src/validator.js';
 import { PAGE_HTML } from './src/page.js';
 import { STATIC_FILES } from './src/static.js';
+import { storedReport } from './src/evidence.js';
 import { runScan } from './src/scan_pipeline.js';
 import { reportView, filterIssues, reportCsv, reportHtml } from './src/report_views.js';
 import { AGENT_CARD, handleMcp, handleA2a, a2aTaskGet, WIDGET_JS } from './src/agent_surfaces.js';
@@ -157,7 +158,7 @@ export default {
       return respond({
         name: 'Accessibility Checker API',
         scan: 'POST /scan {"url"|"html", "site"?: bool, "license"?: email, "email_report"?: bool}',
-        checkout: 'GET /checkout', cancel: 'POST /cancel {"license": email}',
+        checkout: 'GET /checkout (test mode information, no live sales)', cancel: 'POST /cancel {"license": email}',
         confirm: 'GET /confirm?token=…', monitor: 'GET|POST|DELETE /monitor (Pro)',
         lead: 'POST /lead {"email"}', report: 'GET /report/:id',
         badge: 'GET /badge/:id.svg', rules: 'GET /rules (JSON manifest · Accept: text/html → catalog)',
@@ -185,12 +186,11 @@ export default {
       }
     }
 
-    // Lead capture → platform /leads → Brevo contact + D1 event.
+    // Record an interest request only. The platform does not enroll a marketing sequence.
     if (request.method === 'POST' && url.pathname === '/lead') {
       const b = await request.json().catch(() => ({}));
       if (!isEmail(b.email)) return respond({ error: 'valid email required' }, 400);
-      // Per-IP daily cap: unauthenticated lead submission would otherwise let a
-      // bot burn Brevo quota and fire an unsolicited sequence email per victim.
+      // Cap anonymous requests before recording interest.
       const day = new Date().toISOString().slice(0, 10);
       const ip = request.headers.get('cf-connecting-ip') ?? 'anon';
       const rlKey = `rl:lead:${ip}:${day}`;
@@ -266,7 +266,7 @@ export default {
       const id = url.pathname.slice(7).replace(/\.svg$/, '');
       const raw = await kvGet(env, `report:${id}`);
       if (!raw) return respond({ error: 'report not found or expired' }, 404);
-      const rep = JSON.parse(raw);
+      const rep = storedReport(raw);
       const score = Math.max(0, Math.min(100, Math.round(Number(rep.score) || 0)));
       const color = score >= 80 ? '#4c1' : score >= 50 ? '#dfb317' : '#e05d44';
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="20" role="img" aria-label="accessibility: ${score}/100"><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="150" height="20" rx="3" fill="#fff"/></clipPath><g clip-path="url(#r)"><rect width="87" height="20" fill="#555"/><rect x="87" width="63" height="20" fill="${color}"/><rect width="150" height="20" fill="url(#s)"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,sans-serif" font-size="110"><text x="445" y="150" transform="scale(.1)" fill="#fff">accessibility</text><text x="1175" y="150" transform="scale(.1)">${score}/100</text></g></svg>`;
@@ -282,7 +282,7 @@ export default {
       const id = fmt === 'html' ? seg : fmt === 'json' ? seg.slice(0, -5) : seg.slice(0, -4);
       const raw = await kvGet(env, `report:${id}`);
       if (!raw) return respond({ error: 'report not found or expired' }, 404);
-      const rep = JSON.parse(raw);
+      const rep = storedReport(raw);
       // Join findings against the rules manifest so reports carry the criterion
       // name and conformance level — "wcag-1.3.1 · Info and Relationships (A)"
       // tells a customer what to prioritise; a bare rule id does not.
@@ -302,19 +302,12 @@ export default {
         if (!r.ok) return respond({ error: 'pdf export unavailable' }, 502);
         return new Response(r.body, { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="accessibility-report-${id}.pdf"`, 'cache-control': 'public, max-age=3600' } });
       }
-      // A completed scan lands here — the report is where a trial-extension
-      // offer belongs. config:trial_offer (days) enables the extended CTA;
-      // unset → the standard 14-day CTA.
-      const offer = parseInt((await kvGet(env, 'config:trial_offer')) ?? '', 10);
-      const trialDays = offer > 14 ? Math.min(offer, 90) : 0;
-      return new Response(reportHtml(id, rep, issues, ruleInfo, view, url.origin, trialDays),
+      return new Response(reportHtml(id, rep, issues, ruleInfo, view, url.origin),
         { headers: { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'", 'cache-control': 'public, max-age=3600' } });
     }
 
-    // Redirect to a real Dodo checkout via the platform. ?plan=pro|agency and
-    // ?term=monthly|annual pick the tier's product (test-mode ids — recreate
-    // live on flip). Extended-trial: config:trial_offer (platform KV) holds
-    // the offered days; ?trial=extended applies it, capped at 90. Unset → 14.
+    // A link scanner or an old /checkout URL cannot create a provider session.
+    // Only a deliberately configured sandbox and explicit demo request can proceed.
     const CHECKOUT_PRODUCTS = {
       'pro:monthly': 'pdt_0NoEqD9VCMUZnIogq4Epy',
       'pro:annual': 'pdt_0Nofjy268m9bli5OaIXRs',
@@ -322,6 +315,16 @@ export default {
       'agency:annual': 'pdt_0Nofjy47Y9PR6pdx3KF3U',
     };
     if (get && url.pathname === '/checkout') {
+      if (request.method !== 'GET' || env.CHECKOUT_DEMO !== 'sandbox' || url.searchParams.get('demo') !== '1') {
+        const message = 'Test mode only. No live checkout or subscription is available.';
+        if ((request.headers.get('accept') || '').includes('text/html')) {
+          return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scan limits | Lazynext</title><main><h1>Scan limits</h1><p>${message}</p><p>Free URL checks allow three scans per IP per UTC day. Try again tomorrow.</p><p><a href="https://lazynext.com/pricing">Review usage limits</a> · <a href="https://checker.lazynext.com/">Return to the checker</a></p></main></html>`, { headers: {
+            'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'cache-control': 'no-store', 'vary': 'Accept',
+          } });
+        }
+        return Response.json({ mode: 'test', available: false, message, limits: 'https://lazynext.com/pricing' },
+          { headers: { ...CORS, 'cache-control':'no-store', vary:'Accept' } });
+      }
       let trialDays = 14;
       if (url.searchParams.get('trial') === 'extended') {
         const offer = parseInt((await kvGet(env, 'config:trial_offer')) ?? '', 10);
@@ -334,8 +337,12 @@ export default {
         body: JSON.stringify({ product_id: CHECKOUT_PRODUCTS[`${plan}:${term}`], plan, trial_days: trialDays }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.checkout_url) return respond({ error: 'checkout unavailable', detail: d }, 502);
-      return Response.redirect(d.checkout_url, 302);
+      let target;
+      try { target = new URL(d.checkout_url); } catch { /* unavailable */ }
+      if (!r.ok || target?.origin !== 'https://test.checkout.dodopayments.com' || target.username || target.password) {
+        return respond({ error: 'sandbox checkout unavailable' }, 502);
+      }
+      return new Response(null, { status: 302, headers: { location: target.href, 'cache-control': 'no-store', 'x-billing-mode': 'test' } });
     }
 
     // Self-service cancellation — step 1 of 2. The license is the purchase

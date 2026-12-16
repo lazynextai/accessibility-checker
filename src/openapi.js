@@ -21,8 +21,8 @@ export const OPENAPI = {
       'WCAG 2.1/2.2 accessibility scanning: rendered single-page checks,',
       'whole-site crawls, daily score monitoring, and shareable reports.',
       '',
-      'All endpoints also answer HEAD (identical headers, no body). Errors are',
-      '`{"error": string}` JSON. Quotas: free scans are limited to 3 rendered',
+      'Read-only assets support HEAD. Errors are',
+      '`{"error": string}` JSON. Quotas: free scans are limited to 3 URL',
       'scans per IP per day; a Pro `license` (purchase email) raises that to',
       '100/day/IP plus a 500/day per-license ceiling.',
       '',
@@ -81,7 +81,7 @@ export const OPENAPI = {
     '/scan': {
       post: {
         summary: 'Scan a page or site for WCAG issues',
-        description: 'Provide `url` (public http/https page — rendered via headless browser at a mobile 390×844 viewport by default; `viewport: "desktop"` opts out) or raw `html` (static rules only). `site: true` crawls same-origin pages — 3 pages free, 10 Pro. Free URL scans consume the 3/day/IP quota; `html` scans do not. A Pro `license` email unlocks higher limits, deeper crawls, and `email_report`.',
+        description: 'Provide `url` (public http/https page — rendered via headless browser at a mobile 390×844 viewport by default; `viewport: "desktop"` opts out) or raw `html` (static rules only). `site: true` crawls same-origin pages — 3 pages free, 10 Pro, 25 Agency. Free URL scans consume the 3/day/IP quota; `html` scans do not. A Pro `license` email unlocks higher limits, deeper crawls, and `email_report`.',
         requestBody: {
           required: true,
           content: { 'application/json': { schema: { $ref: '#/components/schemas/ScanRequest' } } },
@@ -89,7 +89,7 @@ export const OPENAPI = {
         responses: {
           '200': json({ $ref: '#/components/schemas/ScanResult' }),
           '400': err('Provide `{"url"}` or `{"html"}`'),
-          '402': err('Free limit reached (3/day) — `upgrade` points at /checkout'),
+          '402': err('Free limit reached (3/day) — `upgrade` points at /checkout for limit information only'),
           '413': err('`html` larger than 512KB'),
           '429': err('Daily scan quota exceeded (Pro IP or license ceiling)'),
           '502': err('Page fetch/crawl failed — `detail` carries the reason'),
@@ -134,12 +134,18 @@ export const OPENAPI = {
     },
     '/checkout': {
       get: {
-        summary: 'Redirect to paid checkout (Dodo Payments)',
-        description: '302 → hosted checkout. `?plan=pro|agency` picks the tier (default pro); `?term=monthly|annual` picks billing period (default monthly). `?trial=extended` applies the configured extended-trial offer (clamped 15–90 days; unset/invalid → standard 14-day trial).',
-        parameters: [{ name: 'trial', in: 'query', schema: { type: 'string', enum: ['extended'] } }],
+        summary: 'Test mode information and URL limits',
+        description: 'No live payments. A session can only be created on a separately enabled sandbox with explicit demo=1. Ordinary requests never create provider sessions.',
+        parameters: [
+          { name: 'demo', in: 'query', schema: { type: 'string', enum: ['1'] } },
+          { name: 'trial', in: 'query', schema: { type: 'string', enum: ['extended'] } },
+          { name: 'plan', in: 'query', schema: { type: 'string', enum: ['pro','agency'] } },
+          { name: 'term', in: 'query', schema: { type: 'string', enum: ['monthly','annual'] } },
+        ],
         responses: {
-          '302': { description: 'Redirect to Dodo hosted checkout' },
-          '502': err('Checkout unavailable'),
+          '200': { description: 'Test mode and limits. HTML or JSON by Accept.' },
+          '302': { description: 'Explicit sandbox demo only. No live checkout.' },
+          '502': err('Sandbox unavailable'),
         },
       },
     },
@@ -159,7 +165,7 @@ export const OPENAPI = {
     },
     '/lead': {
       post: {
-        summary: 'Join the tips + updates list',
+        summary: 'Record an interest request without campaign enrollment',
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { email: { type: 'string', format: 'email' } }, required: ['email'] } } } },
         responses: {
           '200': json({ $ref: '#/components/schemas/Ok' }),
@@ -188,7 +194,7 @@ export const OPENAPI = {
         responses: {
           '200': json({ $ref: '#/components/schemas/ConfirmRequired' }),
           '400': err('Provide `{"url"}`'),
-          '402': err('Pro license required — `upgrade` points at /checkout'),
+          '402': err('Pro license required — `upgrade` points at /checkout for limit information only'),
           '429': err('Monitor limit (50) or confirmation-rate limit'),
           '502': err('Could not create confirmation'),
         },
@@ -399,11 +405,12 @@ export const OPENAPI = {
           issues: { type: 'array', items: { $ref: '#/components/schemas/Issue' } },
           rendered: { type: 'boolean', description: 'true when the headless-browser path ran (false = static fallback)' },
           viewport: { type: 'string', enum: ['mobile', 'desktop'], description: 'Viewport the render ran at — present only when rendered: true' },
-          plan: { type: 'string', enum: ['free', 'pro'] },
+          plan: { type: 'string', enum: ['free', 'pro', 'agency'] },
           report: { type: 'string', format: 'uri', description: 'Shareable report URL (30-day TTL)' },
           render_error: { type: 'string', description: 'Present when rendering failed and the static fallback ran' },
           site: { type: 'boolean' },
           pages: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, score: { type: 'number' }, count: { type: 'number' } } }, description: 'Per-page rollups for site scans' },
+          coverage: { $ref: '#/components/schemas/Coverage' },
           section508: { $ref: '#/components/schemas/Section508' },
           benchmark: { type: 'object', properties: { pct: { type: 'number' }, sites: { type: 'number' } }, description: 'Percentile vs the public scan corpus — present once ≥10 distinct sites are on record' },
         },
@@ -419,11 +426,26 @@ export const OPENAPI = {
           recommendation: { type: 'string', description: 'Fix guidance joined from the ruleset' },
         },
       },
+      Coverage: {
+        type: 'object',
+        description: 'Scope of this automated check. The ruleset hash omits the separate renderer.',
+        properties: {
+          mode: { type: 'string', enum: ['static_crawl','static_markup','static_fallback','rendered_page'] },
+          ruleset_sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+          tested_at: { type: 'string', format: 'date-time' },
+          viewport: { type: ['string','null'] },
+          form_delivery: { const: 'not_tested' },
+          conformance: { const: 'undetermined' },
+          further_review: { type: 'array', items: { type: 'string' } },
+        },
+      },
       Section508: {
         type: 'object',
         properties: {
           basis: { type: 'string', description: 'Incorporation basis — 508 defines no web test rules of its own; E205.4 incorporates WCAG 2.0 AA by reference' },
-          conforms: { type: 'boolean', description: 'true when no WCAG criterion fired' },
+          conforms: { type: 'null', deprecated: true, description: 'Always null. Automated mappings cannot establish conformance.' },
+          assessment: { type: 'string', enum: ['findings','no_mapped_findings','unavailable'] },
+          manual_review_required: { const: true },
           criteria_failed: { type: 'array', items: { type: 'string' }, description: 'Sorted `wcag-*` rule ids that fired' },
           clauses_implicated: { type: 'array', items: { type: 'string' }, description: 'Chapter 3 Functional Performance Criteria (302.x) the failures map onto — the language a VPAT/procurement review cites' },
           clause_count: { type: 'number' },
@@ -441,10 +463,11 @@ export const OPENAPI = {
           score_model: { type: 'string', enum: ['weighted-v1'] },
           issues: { type: 'array', items: { $ref: '#/components/schemas/Issue' } },
           rendered: { type: 'boolean' },
-          plan: { type: 'string', enum: ['free', 'pro'] },
+          plan: { type: 'string', enum: ['free', 'pro', 'agency'] },
           render_error: { type: 'string' },
           site: { type: 'boolean' },
           pages: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, score: { type: 'number' }, count: { type: 'number' } } } },
+          coverage: { $ref: '#/components/schemas/Coverage' },
           section508: { $ref: '#/components/schemas/Section508' },
           benchmark: { type: 'object', properties: { pct: { type: 'number' }, sites: { type: 'number' } } },
         },

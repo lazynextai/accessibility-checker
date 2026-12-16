@@ -152,16 +152,16 @@ test('POST /lead is rate limited per IP per day', async () => {
   assert.equal(r.status, 429);
 });
 
-test('GET /checkout redirects to the Dodo session the platform returns', async () => {
+test('checkout redirects only for an explicit test-mode session', async () => {
   const env = mockEnv({}, { '/api/v1/billing/checkout': async () => Response.json({ checkout_url: 'https://test.checkout.dodopayments.com/session/cks_x' }) });
-  const r = await get('/checkout', {}, env);
+  const r = await get('/checkout?demo=1', {}, { ...env, CHECKOUT_DEMO:'sandbox' });
   assert.equal(r.status, 302);
   assert.equal(r.headers.get('location'), 'https://test.checkout.dodopayments.com/session/cks_x');
 });
 
 test('GET /checkout 502s when the platform checkout fails', async () => {
   const env = mockEnv({}, { '/api/v1/billing/checkout': async () => Response.json({ error: 'x' }, { status: 500 }) });
-  assert.equal((await get('/checkout', {}, env)).status, 502);
+  assert.equal((await get('/checkout?demo=1', {}, { ...env, CHECKOUT_DEMO:'sandbox' })).status, 502);
 });
 
 test('POST /cancel validates license and requires mailbox confirmation', async () => {

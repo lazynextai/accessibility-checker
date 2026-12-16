@@ -182,15 +182,15 @@ test('POST /scan falls back to a plain fetch when /render fails', async (t) => {
   assert.ok(d.issues.some((i) => i.rule === 'wcag-1.1.1')); // img without alt
 });
 
-test('POST /scan survives a fallback fetch that also fails', async (t) => {
+test('POST /scan reports unavailable coverage if the fallback also fails', async (t) => {
   stubFetch(t, async () => { throw new Error('offline'); });
   const env = mockEnv({}, { '/render': () => new Response('boom', { status: 503 }) });
   const r = await post('/scan', { url: 'https://x.test/' }, {}, env);
-  assert.equal(r.status, 200);
+  assert.equal(r.status, 502);
   const d = await r.json();
-  assert.equal(d.rendered, false);
-  assert.match(d.render_error, /render 503/);
-  assert.ok(Array.isArray(d.issues)); // empty body still gets static markup checks
+  assert.match(d.error, /Coverage is unknown/);
+  assert.equal(d.score, undefined);
+  assert.equal(d.report, undefined);
 });
 
 // --- worker.js: /monitor POST/DELETE/GET --------------------------------------

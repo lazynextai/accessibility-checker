@@ -67,7 +67,7 @@ func TestReportDecodesStoredObject(t *testing.T) {
 	if len(rep.Issues) != 1 || rep.Issues[0].Rule != "wcag-1.1.1" {
 		t.Fatalf("issues: %+v", rep.Issues)
 	}
-	if rep.Section508.Conforms || rep.Section508.ClauseCount != 1 || rep.Section508.ClausesImplicated[0] != "302.1" {
+	if rep.Section508.Conforms == nil || *rep.Section508.Conforms || rep.Section508.ClauseCount != 1 || rep.Section508.ClausesImplicated[0] != "302.1" {
 		t.Fatalf("section508: %+v", rep.Section508)
 	}
 	if rep.Benchmark == nil || rep.Benchmark.Pct != 42 || rep.Benchmark.Sites != 137 {
@@ -134,5 +134,15 @@ func TestRules(t *testing.T) {
 	}
 	if len(rules) != 1 || rules[0].ID != "wcag-1.1.1" {
 		t.Fatalf("rules: %+v", rules)
+	}
+}
+
+func TestNonConclusiveScan(t *testing.T) {
+	var rep ScanResult
+	if err := json.Unmarshal([]byte(`{"section508":{"conforms":null,"assessment":"no_mapped_findings","manual_review_required":true},"coverage":{"form_delivery":"not_tested","conformance":"undetermined"}}`), &rep); err != nil {
+		t.Fatal(err)
+	}
+	if rep.Section508.Conforms != nil || !rep.Section508.ManualReviewRequired || rep.Coverage == nil || rep.Coverage.FormDelivery != "not_tested" {
+		t.Fatal("expected a scoped observation without a conformance verdict")
 	}
 }

@@ -11,11 +11,22 @@ export interface Issue {
   fix?: string;
   url?: string;
 }
-/** 36 CFR 1194 clause mapping derived from the WCAG findings — 508 defines
- * no web rules of its own; E205.4 incorporates WCAG 2.0 AA by reference. */
+/** Scope of the automated checks that ran. */
+export interface Coverage {
+  mode: 'static_crawl' | 'static_markup' | 'static_fallback' | 'rendered_page';
+  ruleset_sha256: string;
+  tested_at: string;
+  viewport: string | null;
+  form_delivery: 'not_tested';
+  conformance: 'undetermined';
+  further_review: string[];
+}
 export interface Section508Report {
   basis: string;
-  conforms: boolean;
+  /** @deprecated Always null on current servers. Older booleans are not conformance decisions. */
+  conforms: null | boolean;
+  assessment?: 'findings' | 'no_mapped_findings' | 'unavailable';
+  manual_review_required?: true;
   criteria_failed: string[];
   clauses_implicated: string[];
   clause_count: number;
@@ -29,6 +40,7 @@ export interface ScanResult {
   rendered: boolean;
   plan: "free" | "pro";
   section508: Section508Report;
+  coverage?: Coverage;
   report?: string;
   render_error?: string;
   site?: boolean;
@@ -55,6 +67,7 @@ export interface StoredReport {
   issues: Issue[];
   pages?: { url: string; score: number; count: number }[];
   section508: Section508Report;
+  coverage?: Coverage;
   benchmark?: Benchmark;
 }
 export interface ReportView { level?: string; rule?: string; }

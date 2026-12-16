@@ -51,11 +51,25 @@ type Issue struct {
 // findings — 508 defines no web rules of its own; E205.4 incorporates
 // WCAG 2.0 AA by reference.
 type Section508Report struct {
-	Basis             string   `json:"basis"`
-	Conforms          bool     `json:"conforms"`
-	CriteriaFailed    []string `json:"criteria_failed"`
-	ClausesImplicated []string `json:"clauses_implicated"`
-	ClauseCount       int      `json:"clause_count"`
+	Basis string `json:"basis"`
+	// Deprecated: Legacy observation only. Current servers send null.
+	Conforms             *bool    `json:"conforms"`
+	Assessment           string   `json:"assessment,omitempty"`
+	ManualReviewRequired bool     `json:"manual_review_required"`
+	CriteriaFailed       []string `json:"criteria_failed"`
+	ClausesImplicated    []string `json:"clauses_implicated"`
+	ClauseCount          int      `json:"clause_count"`
+}
+
+// Coverage describes the specific automated checks that ran.
+type Coverage struct {
+	Mode          string   `json:"mode"`
+	RulesetSHA256 string   `json:"ruleset_sha256"`
+	TestedAt      string   `json:"tested_at"`
+	Viewport      *string  `json:"viewport"`
+	FormDelivery  string   `json:"form_delivery"`
+	Conformance   string   `json:"conformance"`
+	FurtherReview []string `json:"further_review"`
 }
 
 // Benchmark positions a score against the public scan corpus — present once
@@ -73,6 +87,7 @@ type ScanResult struct {
 	Rendered    bool             `json:"rendered"`
 	Plan        string           `json:"plan"`
 	Section508  Section508Report `json:"section508"`
+	Coverage    *Coverage        `json:"coverage,omitempty"`
 	Report      string           `json:"report,omitempty"`
 	RenderError string           `json:"render_error,omitempty"`
 	Site        bool             `json:"site,omitempty"`
@@ -193,6 +208,7 @@ type StoredReport struct {
 		Count int    `json:"count"`
 	} `json:"pages,omitempty"`
 	Section508 Section508Report `json:"section508"`
+	Coverage   *Coverage        `json:"coverage,omitempty"`
 	Benchmark  *Benchmark       `json:"benchmark,omitempty"`
 }
 

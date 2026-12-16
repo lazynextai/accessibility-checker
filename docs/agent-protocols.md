@@ -32,7 +32,7 @@ your client prefers.
 
 | Tool | Required args | Optional args | Notes |
 |---|---|---|---|
-| `scan_url` | `url` | `site` (bool), `license` (email) | Rendered audit; counts against URL quota. `site: true` crawls same-origin pages (3 free / 10 Pro). |
+| `scan_url` | `url` | `site` (bool), `license` (email) | Rendered audit; counts against URL quota. `site: true` crawls same-origin pages (3 free / 10 Pro / 25 Agency). |
 | `scan_html` | `html` | — | Static-rules audit of pasted markup, max 512 KB; no quota. |
 | `get_report` | `id` | — | Replays the persisted report; `id` is the slug in the report URL. |
 | `list_rules` | — | — | Full `{ rule, criterion, level, path }` manifest. |
@@ -113,3 +113,9 @@ Mounts a Shadow-DOM scan box into `data-target` (or a fresh `<div>` after the
 script). The API origin is derived from the script `src`, so it works from
 any host; `data-license` is forwarded for Pro quota. Results link to the
 shareable report.
+
+## Reading a result
+
+The shared URL quota is three per IP per UTC day without a license. Recognized Pro and Agency limits are 100 per IP and 500 per license. Billing demos run in test mode only.
+
+`coverage` describes the mode, timestamp, local scanner digest and viewport when available. The form destination is never tested here. Expect `section508.conforms` to be null. Review flagged rules and manual checks separately. A score is scoped to the observed page. An unreadable page with no working fallback receives no score. The separate supervised release workflow publishes a [synthetic result](https://lazynext.com/sample.json).

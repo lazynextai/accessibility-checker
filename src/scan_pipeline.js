@@ -6,6 +6,7 @@ import { scanHtml, checkContrast, checkFacts, checkFocus, score } from './scanne
 import { scanAdditionalHtml, checkContrastAAA, checkUseOfColor, scanKeyboardStatics } from './rules/additional.js';
 import { scanWcag22 } from './rules/wcag22.js';
 import { section508Report } from './rules/section508.js';
+import { coverage } from './evidence.js';
 import { withRecommendations } from './recommendations.js';
 import { checkCrossPages } from './rules/crosspage.js';
 import { crawlSite } from './crawl.js';
@@ -97,7 +98,7 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
   }
   // Licensed scans still cost real Browser-Rendering time — a leaked Pro
   // email would otherwise let a script run unlimited renders on our bill.
-  // 100/day/IP is effectively unlimited for a human and fatal for a bot.
+  // Enforce the IP cap in addition to the per-license ceiling.
   if (pro && url && await kv.rlHit(env, `rl:pro:${ip}:${day}`, 100)) {
     return { ok: false, status: 429, payload: { error: 'daily scan quota exceeded — try again tomorrow' } };
   }
@@ -144,6 +145,7 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
       const r = await kv.platform(env, '/render', { method: 'POST', body: JSON.stringify({ url: cacheBust(url), viewport: vpMode }) });
       if (!r.ok) throw new Error(`render ${r.status}`);
       const page = await r.json();
+      if (typeof page.html !== 'string' || !page.html.trim()) throw new Error('empty render');
       // Older render builds carry no viewport echo — they rendered desktop.
       renderedViewport = page.viewport === 'mobile' || page.viewport === 'desktop' ? page.viewport : 'desktop';
       issues = scanHtml(page.html)
@@ -159,7 +161,11 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
       rendered = true;
     } catch (e) {
       renderError = String(e?.message ?? e);
-      const page = await fetch(cacheBust(url)).then((x) => x.text()).catch(() => '');
+      renderedViewport = null;
+      const page = await fetch(cacheBust(url)).then((x) => x.ok ? x.text() : '').catch(() => '');
+      if (!page.trim()) return { ok: false, status: 502, payload: {
+        error: 'No usable page was retrieved. Coverage is unknown. No report was issued.',
+      } };
       issues = scanHtml(page).concat(scanAdditionalHtml(page)).concat(scanWcag22(page)).concat(scanKeyboardStatics(page));
     }
   } else if (typeof html === 'string' && html.trim()) {
@@ -172,6 +178,7 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
   issues = withRecommendations(issues);
   const result = { score: sitePages ? Math.round(sitePages.reduce((t, p) => t + p.score, 0) / sitePages.length) : score(issues), score_model: 'weighted-v1', issues, rendered, plan: planName, section508: section508Report(issues), ...(renderedViewport ? { viewport: renderedViewport } : {}), ...(renderError ? { render_error: renderError } : {}), ...(sitePages ? { site: true, pages: sitePages.map(({ url, score: s, issues: i }) => ({ url, score: s, count: i.length })) } : {}) };
 
+  result.coverage = coverage(result);
   // Score benchmark — every real-site scan feeds a scan_stats row on the
   // platform, and the result reports where this score lands against that
   // corpus. The corpus is deliberately not seeded from stored reports
@@ -184,7 +191,7 @@ export async function runScan(env, kv, { url, html, site, license, email_report,
   const statHost = isHttpUrl(url) ? benchHost(url) : null;
   // Provenance stamp — computed from the caller surface/ip and whether the
   // target is an outside site. Deliberately added ONLY to the stored record,
-  // not the response: the scan result shape is behaviour-parity fixed.
+  // not the response. It is never evidence of a subscription or client.
   const src = classifyScanSource({ surface, external: statHost !== null, ip, license, email_report, site });
   if (statHost) {
     try {

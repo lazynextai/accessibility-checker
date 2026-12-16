@@ -86,6 +86,8 @@ test('MCP tools/call scan_html returns real findings', async () => {
   const d = await r.json();
   const data = d.result.structuredContent;
   assert.ok(data.score < 100);
+  assert.equal(data.section508.conforms,null);
+  assert.equal(data.coverage.form_delivery,'not_tested');
   assert.ok(data.issues.some((i) => i.rule === 'wcag-1.1.1'));
   assert.ok(data.report.includes('/report/'));
 });
