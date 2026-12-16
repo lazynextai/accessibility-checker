@@ -80,6 +80,11 @@ test('a stored legacy flag cannot be mistaken for verification by automation',as
   assert.match(JSON.stringify(agent), /"conforms":null/);
 });
 
+test('the current and legacy return flags show the same sandbox notice', () => {
+  assert.match(PAGE_HTML, /returnParams\.has\("billing_demo"\) \|\| returnParams\.has\("upgraded"\)/);
+  assert.match(PAGE_HTML, /A return link cannot establish payment or activate a license/);
+});
+
 test('sales, unbounded usage and activation claims stay out of public pages', () => {
   for (const page of [PAGE_HTML,readFileSync(new URL('../llms.txt',import.meta.url),'utf8')]) {
     assert.doesNotMatch(page,/pro activated|14-day|unlimited|card up front|free trial|discount/i);
