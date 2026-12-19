@@ -160,7 +160,7 @@ export default {
         scan: 'POST /scan {"url"|"html", "site"?: bool, "license"?: email, "email_report"?: bool}',
         checkout: 'GET /checkout (test mode information, no live sales)', cancel: 'POST /cancel {"license": email}',
         confirm: 'GET /confirm?token=…', monitor: 'GET|POST|DELETE /monitor (Pro)',
-        lead: 'POST /lead {"email"}', report: 'GET /report/:id',
+        report: 'GET /report/:id',
         badge: 'GET /badge/:id.svg', rules: 'GET /rules (JSON manifest · Accept: text/html → catalog)',
         openapi: 'GET /openapi.json',
         mcp: 'POST /mcp (JSON-RPC tools: scan_url, scan_html, get_report, list_rules)',
@@ -186,20 +186,9 @@ export default {
       }
     }
 
-    // Record an interest request only. The platform does not enroll a marketing sequence.
+    // Older bookmarks and clients must not send personal data to the platform.
     if (request.method === 'POST' && url.pathname === '/lead') {
-      const b = await request.json().catch(() => ({}));
-      if (!isEmail(b.email)) return respond({ error: 'valid email required' }, 400);
-      // Cap anonymous requests before recording interest.
-      const day = new Date().toISOString().slice(0, 10);
-      const ip = request.headers.get('cf-connecting-ip') ?? 'anon';
-      const rlKey = `rl:lead:${ip}:${day}`;
-      const used = parseInt((await kvGet(env, rlKey)) ?? '0', 10);
-      if (used >= 10) return respond({ error: 'rate limit — try again later' }, 429);
-      await kvPut(env, rlKey, String(used + 1), 90000).catch(() => {});
-      const r = await platform(env, '/leads', { method: 'POST', body: JSON.stringify({ email: b.email, source: 'accessibility-checker' }) });
-      const d = await r.json().catch(() => ({}));
-      return respond({ ok: r.ok, ...(r.ok ? {} : { detail: d }) }, r.ok ? 200 : 502);
+      return respond({ error: 'The waiting list is closed. No address was saved.' }, 410);
     }
 
     // Marketing-email opt-out (CAN-SPAM / GDPR / RFC 8058 one-click). POST is

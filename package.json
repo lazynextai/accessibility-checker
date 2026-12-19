@@ -9,6 +9,6 @@
     "preview": "wrangler dev"
   },
   "devDependencies": {
-    "wrangler": "^4.140.0"
+    "wrangler": "^4.176.0"
   }
 }

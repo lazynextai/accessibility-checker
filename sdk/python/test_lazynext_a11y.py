@@ -79,6 +79,13 @@ class SdkTests(unittest.TestCase):
     def _last_ua(self):
         return SEEN[-1][2]
 
+    def test_lead_is_closed_without_network(self):
+        before = list(SEEN)
+        with self.assertRaises(CheckerError) as error:
+            self.c.lead("example@example.invalid")
+        self.assertEqual(error.exception.status, 410)
+        self.assertEqual(before, SEEN)
+
     def test_report_decodes_stored_object_with_named_ua(self):
         rep = self.c.report("r1")
         self.assertEqual(rep["score"], 80)

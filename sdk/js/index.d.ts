@@ -89,7 +89,8 @@ export class AccessibilityChecker {
   monitorAdd(url: string): Promise<{ ok: boolean; confirm: string }>;
   monitorRemove(url: string): Promise<{ ok: boolean; confirm: string }>;
   monitorList(): Promise<unknown>;
-  lead(email: string): Promise<{ ok: boolean }>;
+  /** @deprecated The list is closed. No request is sent. */
+  lead(email: string): Promise<never>;
   mcpTools(): Promise<unknown[] | undefined>;
   mcpCall(name: string, args?: Record<string, unknown>): Promise<unknown>;
   agentCard(): Promise<unknown>;

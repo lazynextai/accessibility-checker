@@ -146,3 +146,10 @@ func TestNonConclusiveScan(t *testing.T) {
 		t.Fatal("expected a scoped observation without a conformance verdict")
 	}
 }
+
+func TestClosedInterestNeverConnects(t *testing.T) {
+	var e *APIError
+	if err := (*Client)(nil).Lead("example@example.invalid"); !errors.As(err, &e) || e.Status != http.StatusGone {
+		t.Fatal("expected local retirement error")
+	}
+}

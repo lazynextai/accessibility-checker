@@ -260,7 +260,8 @@ func (c *Client) MonitorList() ([]map[string]any, error) {
 	return res.Monitors, err
 }
 
-// Lead submits an email to the product's nurture sequence.
-func (c *Client) Lead(email string) error {
-	return c.do("POST", "/lead", map[string]string{"email": email}, nil)
+// Lead is retained for existing callers.
+// Deprecated: The list is closed. No request is made.
+func (c *Client) Lead(_ string) error {
+	return &APIError{Status: http.StatusGone, Body: map[string]any{"error": "The waiting list is closed."}}
 }

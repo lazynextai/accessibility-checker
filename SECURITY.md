@@ -10,8 +10,13 @@ Please do not open public issues for vulnerabilities.
 ## Scope
 
 - `accessibility-checker*.workers.dev` — the scan/report/monitor/checkout API
-- `lazynext-ai.github.io/accessibility-checker` — the public UI
+- `checker.lazynext.com` and `app.lazynext.com` — public checker
+- `api.lazynext.com` — the matching API
 - The platform endpoints it calls (`ai-company-os.dry-hall-6a50.workers.dev`)
+
+## Current limits
+
+The service accepts authorized public pages and sample markup. Anyone holding an active report link can open it. Do not submit private data. The retired interest route returns 410 without saving a contact. Purchases stay in test mode.
 
 ## Security posture
 

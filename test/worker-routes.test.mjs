@@ -65,14 +65,15 @@ test('unknown routes 404', async () => {
   assert.equal((await post('/nope', {})).status, 404);
 });
 
-test('POST /lead validates email and forwards to the platform', async () => {
-  assert.equal((await post('/lead', { email: 'nope' })).status, 400);
-  let forwarded = null;
-  const env = mockEnv({}, { '/leads': async (req) => { forwarded = await req.json(); return Response.json({ ok: true }); } });
-  const r = await post('/lead', { email: 'a@b.com' }, {}, env);
-  assert.equal(r.status, 200);
-  assert.equal(forwarded.email, 'a@b.com');
-  assert.equal(forwarded.source, 'accessibility-checker');
+test('POST /lead closes the old intake before reading, storing or forwarding', async () => {
+  const blocked = new Proxy({}, { get() { throw Error('unexpected storage or service call'); } });
+  for (const data of ['{}', 'oops', '{"email":"example@example.invalid"}']) {
+    const req = new Request('https://checker.example.invalid/lead', { method: 'POST', body: data });
+    const result = await worker.fetch(req, blocked);
+    assert.equal(result.status, 410);
+    assert.equal(req.bodyUsed, false);
+    assert.deepEqual(await result.json(), { error: 'The waiting list is closed. No address was saved.' });
+  }
 });
 
 test('GET /report/:id 404s when absent and escapes stored content', async () => {
@@ -145,11 +146,11 @@ test('GET /report/:id.pdf proxies the platform PDF render', async () => {
   assert.match(r.headers.get('content-disposition'), /accessibility-report-abc\.pdf/);
 });
 
-test('POST /lead is rate limited per IP per day', async () => {
-  const day = new Date().toISOString().slice(0, 10);
-  const env = mockEnv({ [`rl:lead:anon:${day}`]: '10' });
-  const r = await post('/lead', { email: 'a@b.com' }, {}, env);
-  assert.equal(r.status, 429);
+test('the checker SDK refuses old mailing-list requests locally', async () => {
+  const { AccessibilityChecker } = await import('../sdk/js/index.js');
+  const client = new AccessibilityChecker();
+  client._req = () => { throw Error('unexpected request'); };
+  await assert.rejects(client.lead('example@example.invalid'), { status: 410 });
 });
 
 test('checkout redirects only for an explicit test-mode session', async () => {
