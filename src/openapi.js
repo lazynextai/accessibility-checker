@@ -166,16 +166,12 @@ export const OPENAPI = {
     },
     '/lead': {
       post: {
-        summary: 'Record an interest request without campaign enrollment',
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { email: { type: 'string', format: 'email' } }, required: ['email'] } } } },
-        responses: {
-          '200': json({ $ref: '#/components/schemas/Ok' }),
-          '400': err('Valid email required'),
-          '429': err('Rate limit — try again later'),
-          '502': err('Lead capture unavailable'),
-        },
+        deprecated: true,
+        summary: 'Waiting list closed. Request bodies are ignored.',
+        responses: { '410': err('No address was saved') },
       },
     },
+
     '/monitor': {
       get: {
         summary: 'List monitors for a Pro license',

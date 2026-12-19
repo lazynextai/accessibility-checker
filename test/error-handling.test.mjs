@@ -139,9 +139,9 @@ test('GET /monitor returns an empty list for a Pro license with no monitors', as
 
 // ── Lead / cancel edge cases ─────────────────────────────────────────────
 
-test('POST /lead 400s on a malformed JSON body', async () => {
+test('POST /lead is retired even for a malformed JSON body', async () => {
   const r = await raw('POST', '/lead', { headers: { 'content-type': 'application/json' }, body: 'oops' });
-  assert.equal(r.status, 400);
+  assert.equal(r.status, 410);
 });
 
 test('POST /cancel 404s for a well-formed but non-Pro email', async () => {

@@ -1,20 +1,15 @@
 # Accessibility Checker
 
-Real WCAG 2.1 accessibility audits: paste a URL, we render the page in actual
-Chromium, press Tab to trace keyboard focus, compute color contrast from
-computed styles, and return a scored report with rule citations you can file
-as tickets.
+Find common accessibility problems in authorized public pages or sample markup. A rendered check can examine keyboard focus and computed styles. A static check examines markup only. Some observations need a person to verify them. A score cannot certify conformance or demonstrate that a signup arrived.
 
-**Live:** https://checker.lazynext.com/
-**API:** `https://accessibility-checker.dry-hall-6a50.workers.dev`
+[Try the checker](https://checker.lazynext.com/) · [Read the API](https://api.lazynext.com/openapi.json) · [Follow an invented signup repair](https://lazynext.com/replay)
+
+This example uses invented markup. Keep private information out. Anyone with the resulting report link may read its contents for up to 30 days.
 
 ```bash
-curl -X POST https://accessibility-checker.dry-hall-6a50.workers.dev/scan \
+curl -X POST https://api.lazynext.com/scan \
   -H 'content-type: application/json' \
-  -d '{"url": "https://yoursite.com", "license": "you@example.com", "email_report": true}'
-# → {"score": 70, "score_model": "weighted-v1", "issues": [{"rule": "wcag-1.3.1", ...}],
-#    "rendered": true, "benchmark": {"pct": 61, "sites": 128},
-#    "report": ".../report/<id>"}
+  -d '{"html":"<html lang=\"en\"><title>Sample</title><main><input type=\"email\"></main></html>"}'
 ```
 
 The score is severity-weighted: confirmed WCAG level-A failures count in
@@ -22,13 +17,15 @@ full, AA/AAA findings progressively less, warn-class heuristics at half, and
 repeat occurrences of the same rule at half marginal cost — a page full of
 minor nits outscores one with a few blocking failures.
 
+The old waiting list is closed. `POST /lead` returns 410 without reading the body. The updated clients refuse this operation locally. For an invented signup example with a separate destination check, [try the Lazynext review](https://lazynext.com/replay).
+
 Endpoints: `POST /scan` (html or url; `{"url": ..., "site": true}` crawls
 same-origin pages — 3 free / 10 Pro / 25 Agency — and returns per-page scores; real-site
 scans also return `benchmark` — where the score ranks vs the corpus of sites
 scanned by this tool, shown once ≥10 sites are in),
 `GET /checkout` (test mode and limits, no paid offer),
 `POST /cancel` (self-service cancellation by purchase email),
-`POST /lead` (email capture), `GET /report/:id` (shareable report —
+`GET /report/:id` (shareable report —
 `?level=A|AA|AAA|BP`, `?rule=<id>`, `?by=page` views; CSV/JSON/PDF exports honor them),
 `GET /badge/:id.svg` (embeddable score badge for a report),
 `GET /rules` (the coverage manifest — 74 WCAG criteria + 1 best-practice
@@ -182,7 +179,7 @@ Run `node scripts/sync-page.mjs` after UI, static asset or scan-engine changes, 
 - `src/crawl.js` + `src/monitor.js` — same-origin site crawl (3 pages free /
   10 Pro / 25 Agency) and scheduled rescan-with-alert monitors
 - `worker.js` — Cloudflare Worker: scan API, rate limits, license checks,
-  shareable reports, interest requests, sandbox billing, self-service cancel,
+  shareable reports, sandbox billing, self-service cancel,
   emailed Pro reports, MCP/A2A/widget/PWA surfaces
 - `src/openapi.js` — OpenAPI 3.1 contract served at `/openapi.json`;
   `src/rules_catalog.js` — the HTML coverage catalog `/rules` negotiates to

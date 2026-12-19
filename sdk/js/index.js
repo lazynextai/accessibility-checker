@@ -72,8 +72,10 @@ export class AccessibilityChecker {
   monitorRemove(url) { return this._req("DELETE", "/monitor", { url, license: this.license }); }
   monitorList() { return this._req("GET", `/monitor?license=${encodeURIComponent(this.license)}`); }
 
-  // Lead capture (product updates + nurture sequence).
-  lead(email) { return this._req("POST", "/lead", { email }); }
+  // Preserve the old method for installed integrations without transmitting an address.
+  async lead(_email) {
+    throw Object.assign(new Error("The waiting list is closed."), { status: 410 });
+  }
 
   // MCP + A2A — agent-protocol access to the same scan pipeline.
   mcpTools() {

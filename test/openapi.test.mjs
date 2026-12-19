@@ -145,3 +145,10 @@ test('public compute endpoints stay explicitly anonymous (no phantom auth)', () 
     assert.equal(op.security, undefined, `${method.toUpperCase()} ${path} must not claim auth it doesn't have`);
   }
 });
+
+test('retired interest collection never invites a submission', () => {
+  const route = OPENAPI.paths['/lead'].post;
+  assert.equal(route.deprecated, true);
+  assert.deepEqual(Object.keys(route.responses), ['410']);
+  assert.equal(route.requestBody, undefined);
+});

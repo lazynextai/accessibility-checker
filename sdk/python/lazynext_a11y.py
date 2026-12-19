@@ -109,8 +109,8 @@ class AccessibilityChecker:
         return self._req("GET", "/monitor?license=" + urllib.parse.quote(self.license))
 
     def lead(self, email):
-        """Lead capture (product updates + nurture sequence)."""
-        return self._req("POST", "/lead", {"email": email})
+        """Retired. Existing callers get a local error without sending the address."""
+        raise CheckerError(410, "The waiting list is closed.")
 
     def mcp_tools(self):
         d = self._req("POST", "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
