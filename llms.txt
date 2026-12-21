@@ -4,6 +4,7 @@
 > Site crawl limits are 3 pages free, 10 Pro and 25 Agency. Recognized licenses allow 100 URL scans per IP and 500 per license per UTC day.
 > Test billing only. No paid checkout. A score cannot prove conformance, task completion or form delivery.
 > Reports can contain page excerpts and are accessible for up to 30 days to anyone with the link. Keep personal and confidential data out.
+> Try a saved-address mix-up at https://lazynext.com/handover#address-check using invented entries. A scan cannot verify where a signup went.
 > Explore the supervised signup review at https://lazynext.com/replay and https://lazynext.com/sample.json (synthetic only). Customer registration and the waiting list are closed.
 
 - Site: https://checker.lazynext.com/

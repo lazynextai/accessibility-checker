@@ -20,6 +20,8 @@ export const OPENAPI = {
     description: [
       'WCAG 2.1/2.2 accessibility scanning: rendered single-page checks,',
       'whole-site crawls, daily score monitoring, and shareable reports.',
+      'Automated results cannot prove form delivery or certify conformance.',
+      'New customer access and live checkout are closed.',
       '',
       'Read-only assets support HEAD. Errors are',
       '`{"error": string}` JSON. Quotas: free scans are limited to 3 URL',
@@ -29,7 +31,7 @@ export const OPENAPI = {
       'Agent surfaces (MCP JSON-RPC, A2A) run the same scan pipeline and quota;',
       'see `docs/agent-protocols.md` and `/.well-known/agent.json`.',
     ].join('\n'),
-    'x-repo': 'https://github.com/Lazynext-AI/accessibility-checker',
+    'x-repo': 'https://github.com/lazynextai/accessibility-checker',
   },
   servers: [
     { url: 'https://api.lazynext.com', description: 'API host' },

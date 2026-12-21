@@ -97,6 +97,8 @@ test('pro/free reports invite a voluntary review and make no paid offer', () => 
   const html = reportHtml('r2', rep, [], {}, {}, 'https://checker.test', 0);
   assert.ok(html.includes('https://lazynext.com/sample'));
   assert.ok(html.includes('https://lazynext.com/pilot'));
+  assert.ok(html.includes('https://lazynext.com/handover#address-check'));
+  assert.ok(!html.includes('Discuss a redacted ticket'));
   assert.doesNotMatch(html, /Go Pro|trial|unlimited|\/checkout/i);
   assert.ok(html.includes('Embed this badge'));
 });
