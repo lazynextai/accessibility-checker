@@ -13,6 +13,8 @@ const get = (path, headers = {}) => worker.fetch(new Request(`https://checker.te
 test('spec is a valid OpenAPI 3.1 document', () => {
   assert.equal(OPENAPI.openapi, '3.1.0');
   assert.ok(OPENAPI.info?.title);
+  assert.equal(OPENAPI.info['x-repo'], 'https://github.com/lazynextai/accessibility-checker');
+  assert.match(OPENAPI.info.description, /cannot prove form delivery/);
   assert.ok(Array.isArray(OPENAPI.servers) && OPENAPI.servers.length >= 1);
   assert.ok(OPENAPI.paths && typeof OPENAPI.paths === 'object');
   assert.ok(OPENAPI.components?.schemas);

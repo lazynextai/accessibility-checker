@@ -1,7 +1,7 @@
 // Accessibility Checker service worker — makes the PWA installable and the
 // shell available offline. Scans stay network-only (a cached scan would be a
 // stale audit); only the static shell + discovery files are cached.
-const CACHE = 'a11y-shell-v5';
+const CACHE = 'a11y-shell-v6';
 // Resolve the shell against the SW's own scope so this file works on both the
 // branded domain (scope "/") and the GitHub Pages mirror (scope
 // "/accessibility-checker/") — absolute "/" paths 404 under the subpath and

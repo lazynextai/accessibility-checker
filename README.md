@@ -2,7 +2,7 @@
 
 Find common accessibility problems in authorized public pages or sample markup. A rendered check can examine keyboard focus and computed styles. A static check examines markup only. Some observations need a person to verify them. A score cannot certify conformance or demonstrate that a signup arrived.
 
-[Try the checker](https://checker.lazynext.com/) · [Read the API](https://api.lazynext.com/openapi.json) · [Follow an invented signup repair](https://lazynext.com/replay)
+[Try the checker](https://checker.lazynext.com/) · [Read the API](https://api.lazynext.com/openapi.json) · [Follow an invented signup repair](https://lazynext.com/replay) · [Try a test address mix-up](https://lazynext.com/handover#address-check)
 
 This example uses invented markup. Keep private information out. Anyone with the resulting report link may read its contents for up to 30 days.
 
@@ -192,7 +192,7 @@ Run `node scripts/sync-page.mjs` after UI, static asset or scan-engine changes, 
 Gate a deploy on accessibility score:
 
 ```yaml
-- uses: Lazynext-AI/accessibility-checker@main
+- uses: lazynextai/accessibility-checker@main
   with:
     url: https://staging.example.com
     fail-under: 80            # fail the build below this score
