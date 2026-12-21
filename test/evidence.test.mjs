@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rulesVersion } from '../scripts/rules-version.mjs';
 import { RULESET } from '../src/rules-version.js';
+import { scanAdditionalHtml } from '../src/rules/additional.js';
 import { PAGE_HTML } from '../src/page.js';
 import { OPENAPI } from '../src/openapi.js';
 import { classifyFinding, evidenceCounts, evidenceLabel } from '../src/evidence.js';
@@ -92,6 +93,18 @@ test('sales, unbounded usage and activation claims stay out of public pages', ()
     assert.match(page,/100 (?:URL scans )?per IP and 500 per license/);
   }
   assert.ok(!PAGE_HTML.includes('/checkout'));
+});
+
+test('the checker explains the limits of a score in plain language with one home link target', () => {
+  const warnings = scanAdditionalHtml(PAGE_HTML).filter(v => ['wcag-2.4.9', 'wcag-3.1.5'].includes(v.rule));
+  assert.deepEqual(warnings, []);
+  const brand = [...PAGE_HTML.matchAll(/<a[^>]+href="([^"]+)"[^>]*>(?:<img[^>]+>)?Lazynext<\/a>/g)];
+  assert.deepEqual(brand.map(m => m[1]), ['https://lazynext.com/', 'https://lazynext.com/']);
+  assert.match(PAGE_HTML, /permission to test/);
+  assert.match(PAGE_HTML, /Anyone with the report link can read it for up to 30 days/);
+  assert.match(PAGE_HTML, /keyboard and a screen reader/);
+  assert.match(PAGE_HTML, /right address reached the right list/);
+  assert.match(PAGE_HTML, /details:not\(\[open\]\) > :not\(summary\) \{ display: none; \}/);
 });
 
 test('classify evidence separately from severity, score and applicability', async () => {
