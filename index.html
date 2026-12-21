@@ -50,6 +50,8 @@
         .scope, details { border-radius: .85rem; padding: 1rem 1.25rem; margin: 1.25rem 0; }
         .scope { background: #eff6ff; }
         details { border: 1px solid #d1d5db; }
+        /* Keep the collapsed fields out of layout until the keyboard user opens the panel. */
+        details:not([open]) > :not(summary) { display: none; }
         summary { cursor: pointer; font-weight: 650; }
         .scope h2 { font-size: 1.22rem; margin: 0; letter-spacing: -.01em; }
         .scope p { margin: .65rem 0; }
@@ -66,20 +68,20 @@
 <main id="main">
     <a class="brand" href="https://lazynext.com/"><img alt="" src="favicon.svg" width="30" height="30">Lazynext</a>
     <h1>Accessibility Checker</h1>
-    <p>Find common accessibility issues on an authorized public page. Inspect each finding and check the suggested fix yourself.</p>
-    <p id="privacy" class="secondary">Keep private data and access links out. Reports can contain page excerpts. Anyone with a saved report link can open it for up to 30 days.</p>
+    <p>Check a public page you own or have permission to test. Read each finding and try the fix yourself.</p>
+    <p id="privacy" class="secondary">Keep private data and sign-in links out. A report may include text from the page. Anyone with the report link can read it for up to 30 days.</p>
     <label for="url"><strong>Public page URL</strong></label>
     <div class="row">
         <input id="url" type="url" placeholder="https://example.com" aria-describedby="privacy" autocomplete="off">
         <button id="go" type="button">Scan page</button>
     </div>
     <div class="row">
-        <label class="check" for="siteScan"><input id="siteScan" type="checkbox">Crawl same-origin pages</label>
-        <label for="viewport">Viewport <select id="viewport"><option value="mobile" selected>Mobile</option><option value="desktop">Desktop</option></select></label>
+        <label class="check" for="siteScan"><input id="siteScan" type="checkbox">Check more pages on this site (crawl)</label>
+        <label for="viewport">Screen size <select id="viewport"><option value="mobile" selected>Mobile</option><option value="desktop">Desktop</option></select></label>
     </div>
-    <p class="secondary" id="limits">Three free URL scans per IP per UTC day across the web, REST, MCP and A2A. Each free crawl covers up to three pages using static checks.</p>
+    <p class="secondary" id="limits">You get three free URL scans per IP address each day. The count resets at midnight UTC. This site and the REST, MCP and A2A tools share that limit. A free site check reads the code of up to three pages.</p>
     <details><summary>Existing license and monitor settings</summary>
-        <p>Licensed URL limits are 100 per IP and 500 per license per UTC day. Pro covers up to 10 pages per crawl and five monitors. Agency covers up to 25 pages and 50 monitors. Billing demos use test mode only.</p>
+        <p>Daily limits for URL scans are 100 per IP and 500 per license. Each day starts at midnight UTC. Pro checks up to 10 pages per site scan and tracks up to five pages daily. Agency checks up to 25 pages per scan and tracks up to 50 pages daily. Billing demos use test mode only.</p>
         <label for="license">Existing license email</label>
         <div class="row"><input id="license" type="email" placeholder="Optional" autocomplete="email">
             <label class="check"><input id="emailReport" type="checkbox">Email me the report</label>
@@ -94,8 +96,8 @@
     <div id="out"></div>
     <div id="history"></div>
     <section class="scope" aria-labelledby="next">
-        <h2 id="next">What a score leaves open</h2>
-        <p>A score of 100 covers only the automated checks that ran. A person still needs to review the task with a keyboard and assistive technology. This scanner cannot certify conformance or prove that a form delivered an inquiry.</p>
+        <h2 id="next">What a score can tell you</h2>
+        <p>Even a score of 100 covers only the checks that ran. Try the task with a keyboard and a screen reader. A scan cannot prove that the site meets every rule. For a signup, check that the right address reached the right list.</p>
         <p><a href="https://lazynext.com/sample" rel="noreferrer">See a blocked signup and its retest</a> · <a href="https://lazynext.com/handover#address-check" rel="noreferrer">Try an address mix-up</a> · <a href="https://lazynext.com/pilot" rel="noreferrer">Check fit privately</a></p>
     </section>
     <script>
@@ -290,7 +292,7 @@
     </script>
 </main>
 <footer>
-    <p>Accessibility Checker by <a href="https://lazynext.com">Lazynext</a> ·
+    <p>Accessibility Checker by <a href="https://lazynext.com/">Lazynext</a> ·
     <a href="https://lazynext.com/legal">Terms &amp; privacy</a> ·
     <a href="https://lazynext.com/status">Status</a> ·
     <a href="mailto:support@lazynext.com">support@lazynext.com</a></p>
